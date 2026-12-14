@@ -93,6 +93,7 @@ type CafeAiCompanionProps = {
   geminiKey: string;
   onPlaySfx: (kind: SfxKind) => void;
   onNavigate: (view: View) => void;
+  onAcknowledgeAbsence: () => void;
 };
 
 export function CafeAiCompanion({
@@ -102,6 +103,7 @@ export function CafeAiCompanion({
   geminiKey,
   onPlaySfx,
   onNavigate,
+  onAcknowledgeAbsence,
 }: CafeAiCompanionProps) {
   const [overrideState, setOverrideState] = useState<{
     signature: string;
@@ -127,6 +129,9 @@ export function CafeAiCompanion({
   const handleDismiss = () => {
     onPlaySfx("tap");
     setOverrideState({ signature: status.signature, open: false });
+    if (status.missedDays > 0) {
+      onAcknowledgeAbsence();
+    }
   };
 
   const handleAskGemini = async () => {
@@ -178,6 +183,10 @@ export function CafeAiCompanion({
           <strong className="ai-bubble-title">{status.title}</strong>
           <p className="ai-bubble-msg">{status.message}</p>
 
+          {status.absenceNote && (
+            <p className="ai-bubble-absence">{status.absenceNote}</p>
+          )}
+
           <div className="ai-bubble-metrics">
             {status.dailyBudget > 0 && (
               <span>
@@ -197,16 +206,30 @@ export function CafeAiCompanion({
 
           <div className="ai-bubble-actions">
             {status.hasWarning ? (
-              <button
-                type="button"
-                className="small-action"
-                onClick={() => {
-                  handleDismiss();
-                  onNavigate("Transactions");
-                }}
-              >
-                Check ledger ↗
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={() => {
+                    handleDismiss();
+                    onNavigate("Transactions");
+                  }}
+                >
+                  Check ledger ↗
+                </button>
+                {status.missedDays > 0 && (
+                  <button
+                    type="button"
+                    className="small-action"
+                    onClick={() => {
+                      handleDismiss();
+                      onNavigate("Goals");
+                    }}
+                  >
+                    Adjust goals ↗
+                  </button>
+                )}
+              </>
             ) : (
               <button
                 type="button"

@@ -21,6 +21,7 @@ type SettingsViewProps = {
   activeSeason: SeasonThemeMeta;
   geminiKey: string;
   onToggleDark: () => void;
+  onToggleAutoLog: () => void;
   onToggleMusic: () => void;
   onUpdateAudio: (patch: Partial<AudioSettings>) => void;
   onPlaySfx: (kind: SfxKind) => void;
@@ -38,6 +39,7 @@ export function SettingsView({
   activeSeason,
   geminiKey,
   onToggleDark,
+  onToggleAutoLog,
   onToggleMusic,
   onUpdateAudio,
   onPlaySfx,
@@ -172,6 +174,22 @@ export function SettingsView({
                 </option>
               ))}
             </select>
+          </div>
+          <div className="setting-row">
+            <div>
+              <strong>Auto-log Daily Allowance</strong>
+              <small>
+                Automatically logs your daily allowance ({money(normalized.daily)}/day) each
+                calendar day — even when you don&apos;t open SaveMore.
+              </small>
+            </div>
+            <button
+              type="button"
+              className={state.automation.autoLogDailyAllowance ? "audio-pill playing" : "audio-pill"}
+              onClick={onToggleAutoLog}
+            >
+              <span>{state.automation.autoLogDailyAllowance ? "On" : "Off"}</span>
+            </button>
           </div>
           <div className="setting-row">
             <div>

@@ -41,6 +41,21 @@ export type SfxKind =
   | "delete"
   | "error";
 
+export type AllowanceAutomation = {
+  autoLogDailyAllowance: boolean;
+  lastAutoLoggedDate: string | null;
+};
+
+export type EngagementState = {
+  currentStreak: number;
+  longestStreak: number;
+  lastVisitDate: string | null;
+  missedDaysOnReturn: number;
+  autoLoggedDaysCount: number;
+  autoLoggedTotalAmount: number;
+  absenceAcknowledgedDate: string | null;
+};
+
 export type UserProfile = {
   name: string;
   allowanceAmount: number;
@@ -95,6 +110,8 @@ export type AppState = {
   dark: boolean;
   seasonPreference: SeasonPreference;
   audio: AudioSettings;
+  automation: AllowanceAutomation;
+  engagement: EngagementState;
 };
 
 export type ParsedProduct = {

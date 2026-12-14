@@ -21,7 +21,8 @@ export type PixelIconName =
   | "arrow-out"
   | "music"
   | "music-off"
-  | "volume";
+  | "volume"
+  | "flame";
 
 export function PixelCoffeeMug({
   size = 28,
@@ -418,6 +419,19 @@ export function PixelIcon({
           <rect x="7" y="2" width="2" height="12" fill="currentColor" />
           <rect x="11" y="5" width="1" height="6" fill="currentColor" />
           <rect x="13" y="3" width="1" height="10" fill="currentColor" />
+        </svg>
+      );
+
+    case "flame":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={cls} aria-hidden="true">
+          <rect x="7" y="1" width="2" height="2" fill="#f5c35b" />
+          <rect x="6" y="3" width="4" height="2" fill="#e88e54" />
+          <rect x="4" y="5" width="8" height="3" fill="#e87d44" />
+          <rect x="3" y="8" width="10" height="4" fill="#d9621e" />
+          <rect x="5" y="12" width="6" height="2" fill="#bf4826" />
+          <rect x="6" y="7" width="4" height="4" fill="#f5c35b" />
+          <rect x="7" y="9" width="2" height="3" fill="#fff9ec" />
         </svg>
       );
   }

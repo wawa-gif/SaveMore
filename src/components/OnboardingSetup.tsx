@@ -22,7 +22,7 @@ type OnboardingSetupProps = {
   onToggleDark: () => void;
   onToggleMusic: () => void;
   onPlaySfx: (kind: SfxKind) => void;
-  onComplete: (profile: UserProfile) => void;
+  onComplete: (profile: UserProfile, autoLogDailyAllowance: boolean) => void;
   onLoadSample: () => void;
   onSkip: () => void;
 };
@@ -43,20 +43,24 @@ export function OnboardingSetup({
   const [frequency, setFrequency] = useState<AllowanceFrequency>("daily");
   const [safetyBuffer, setSafetyBuffer] = useState("1000");
   const [startingBalance, setStartingBalance] = useState("0");
+  const [autoLogDaily, setAutoLogDaily] = useState(true);
 
   const parsedAllowance = Math.max(0, Number(allowanceAmount) || 0);
   const normalized = normalizeAllowance(parsedAllowance, frequency);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onComplete({
-      name: name.trim() || "Friend",
-      allowanceAmount: parsedAllowance,
-      allowanceFrequency: frequency,
-      safetyBuffer: Math.max(0, Number(safetyBuffer) || 0),
-      startingBalance: Math.max(0, Number(startingBalance) || 0),
-      setupCompleted: true,
-    });
+    onComplete(
+      {
+        name: name.trim() || "Friend",
+        allowanceAmount: parsedAllowance,
+        allowanceFrequency: frequency,
+        safetyBuffer: Math.max(0, Number(safetyBuffer) || 0),
+        startingBalance: Math.max(0, Number(startingBalance) || 0),
+        setupCompleted: true,
+      },
+      autoLogDaily
+    );
   };
 
   return (
@@ -190,6 +194,20 @@ export function OnboardingSetup({
               />
             </label>
           </div>
+
+          <label className="upfront-toggle onboarding-autolog">
+            <input
+              type="checkbox"
+              checked={autoLogDaily}
+              onChange={(event) => {
+                onPlaySfx("tap");
+                setAutoLogDaily(event.target.checked);
+              }}
+            />
+            <span>
+              Automatically log my daily allowance each day (even if I don&apos;t log in)
+            </span>
+          </label>
 
           <button className="primary-action" type="submit">
             Start planning ↗

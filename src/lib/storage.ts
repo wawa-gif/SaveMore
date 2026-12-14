@@ -1,10 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { applyDailySync } from "@/lib/dailyAutomation";
 import type {
+  AllowanceAutomation,
   AllowanceFrequency,
   AppState,
   AudioSettings,
+  EngagementState,
   Goal,
   GoalColor,
   GoalPriority,
@@ -25,6 +28,21 @@ export const DEFAULT_AUDIO: AudioSettings = {
   sfxVolume: 0.55,
 };
 
+export const DEFAULT_AUTOMATION: AllowanceAutomation = {
+  autoLogDailyAllowance: true,
+  lastAutoLoggedDate: null,
+};
+
+export const DEFAULT_ENGAGEMENT: EngagementState = {
+  currentStreak: 0,
+  longestStreak: 0,
+  lastVisitDate: null,
+  missedDaysOnReturn: 0,
+  autoLoggedDaysCount: 0,
+  autoLoggedTotalAmount: 0,
+  absenceAcknowledgedDate: null,
+};
+
 export const DEFAULT_STATE: AppState = {
   profile: {
     name: "",
@@ -40,6 +58,8 @@ export const DEFAULT_STATE: AppState = {
   dark: true,
   seasonPreference: "auto",
   audio: DEFAULT_AUDIO,
+  automation: DEFAULT_AUTOMATION,
+  engagement: DEFAULT_ENGAGEMENT,
 };
 
 function offsetIsoDate(daysOffset: number): string {
@@ -152,6 +172,19 @@ export function createSampleState(): AppState {
     dark: true,
     seasonPreference: "auto",
     audio: DEFAULT_AUDIO,
+    automation: {
+      autoLogDailyAllowance: true,
+      lastAutoLoggedDate: offsetIsoDate(0),
+    },
+    engagement: {
+      currentStreak: 4,
+      longestStreak: 7,
+      lastVisitDate: offsetIsoDate(0),
+      missedDaysOnReturn: 0,
+      autoLoggedDaysCount: 0,
+      autoLoggedTotalAmount: 0,
+      absenceAcknowledgedDate: null,
+    },
   };
 }
 
@@ -299,6 +332,45 @@ export function sanitizeImportedState(input: unknown): AppState | null {
       : DEFAULT_AUDIO.sfxVolume,
   };
 
+  const rawAutomation = isRecord(input.automation) ? input.automation : null;
+  const automation: AllowanceAutomation = {
+    autoLogDailyAllowance:
+      rawAutomation && typeof rawAutomation.autoLogDailyAllowance === "boolean"
+        ? rawAutomation.autoLogDailyAllowance
+        : DEFAULT_AUTOMATION.autoLogDailyAllowance,
+    lastAutoLoggedDate:
+      rawAutomation && typeof rawAutomation.lastAutoLoggedDate === "string"
+        ? rawAutomation.lastAutoLoggedDate
+        : null,
+  };
+
+  const rawEngagement = isRecord(input.engagement) ? input.engagement : null;
+  const engagement: EngagementState = {
+    currentStreak: rawEngagement
+      ? Math.round(toSafeNumber(rawEngagement.currentStreak, 0))
+      : 0,
+    longestStreak: rawEngagement
+      ? Math.round(toSafeNumber(rawEngagement.longestStreak, 0))
+      : 0,
+    lastVisitDate:
+      rawEngagement && typeof rawEngagement.lastVisitDate === "string"
+        ? rawEngagement.lastVisitDate
+        : null,
+    missedDaysOnReturn: rawEngagement
+      ? Math.round(toSafeNumber(rawEngagement.missedDaysOnReturn, 0))
+      : 0,
+    autoLoggedDaysCount: rawEngagement
+      ? Math.round(toSafeNumber(rawEngagement.autoLoggedDaysCount, 0))
+      : 0,
+    autoLoggedTotalAmount: rawEngagement
+      ? toSafeNumber(rawEngagement.autoLoggedTotalAmount, 0)
+      : 0,
+    absenceAcknowledgedDate:
+      rawEngagement && typeof rawEngagement.absenceAcknowledgedDate === "string"
+        ? rawEngagement.absenceAcknowledgedDate
+        : null,
+  };
+
   return {
     profile,
     transactions,
@@ -307,6 +379,8 @@ export function sanitizeImportedState(input: unknown): AppState | null {
     dark: typeof input.dark === "boolean" ? input.dark : true,
     seasonPreference: VALID_SEASONS.has(seasonPref) ? seasonPref : "auto",
     audio,
+    automation,
+    engagement,
   };
 }
 
@@ -383,6 +457,21 @@ export function updateAppState(updater: (prev: AppState) => AppState): void {
     }
   }
   notifyListeners();
+}
+
+export function syncDailyCheckInAndAllowance(todayIso: string): {
+  autoLoggedCount: number;
+  missedDays: number;
+} {
+  const current = getSnapshot();
+  const result = applyDailySync(current, todayIso);
+  if (result.changed) {
+    updateAppState(() => result.nextState);
+  }
+  return {
+    autoLoggedCount: result.autoLoggedCount,
+    missedDays: result.missedDays,
+  };
 }
 
 const emptySubscribe = () => () => {};

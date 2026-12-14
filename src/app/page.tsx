@@ -22,6 +22,7 @@ import { resolveSeasonTheme } from "@/lib/seasonTheme";
 import {
   createSampleState,
   DEFAULT_STATE,
+  syncDailyCheckInAndAllowance,
   useAppState,
   useGeminiApiKey,
 } from "@/lib/storage";
@@ -101,6 +102,25 @@ export default function Home() {
   }, [state.audio.musicEnabled, state.audio.musicVolume, seasonTheme.id]);
 
   useEffect(() => {
+    if (!isClient || !state.profile.setupCompleted) return;
+    const result = syncDailyCheckInAndAllowance(todayIsoDate());
+    if (result.autoLoggedCount > 0) {
+      const timer = window.setTimeout(() => {
+        setNotice(
+          `Auto-logged ${result.autoLoggedCount} ${result.autoLoggedCount === 1 ? "day" : "days"} of daily allowance.`
+        );
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [
+    isClient,
+    state.profile.setupCompleted,
+    state.profile.allowanceAmount,
+    state.profile.allowanceFrequency,
+    state.automation.autoLogDailyAllowance,
+  ]);
+
+  useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => {
       setNotice("");
@@ -152,11 +172,41 @@ export default function Home() {
     setActive(view);
   };
 
-  const handleCompleteOnboarding = (profile: UserProfile) => {
+  const handleCompleteOnboarding = (profile: UserProfile, autoLogDailyAllowance: boolean) => {
     playSfx("success");
-    setState((prev) => ({ ...prev, profile }));
+    setState((prev) => ({
+      ...prev,
+      profile,
+      automation: {
+        autoLogDailyAllowance,
+        lastAutoLoggedDate: null,
+      },
+    }));
     setSettingsInstanceKey((prev) => prev + 1);
     showNotice("Allowance profile saved locally.");
+  };
+
+  const handleToggleAutoLog = () => {
+    const nextEnabled = !state.automation.autoLogDailyAllowance;
+    playSfx("toggle");
+    const today = todayIsoDate();
+    setState((prev) => ({
+      ...prev,
+      automation: {
+        autoLogDailyAllowance: nextEnabled,
+        lastAutoLoggedDate: nextEnabled ? null : prev.automation.lastAutoLoggedDate,
+      },
+    }));
+    showNotice(
+      nextEnabled
+        ? "Auto-logging of daily allowance enabled."
+        : "Auto-logging of daily allowance turned off."
+    );
+    if (nextEnabled) {
+      window.setTimeout(() => {
+        syncDailyCheckInAndAllowance(today);
+      }, 0);
+    }
   };
 
   const handleLoadSample = () => {
@@ -228,6 +278,7 @@ export default function Home() {
     profile: state.profile,
     transactions: state.transactions,
     todayIso: isClient ? todayIsoDate() : "",
+    engagement: state.engagement,
   });
 
   const handleAddTransaction = (event: FormEvent<HTMLFormElement>) => {
@@ -516,6 +567,15 @@ export default function Home() {
             {active} <span>/</span> {todayDisplay}
           </div>
           <div className="top-actions">
+            {state.engagement.currentStreak > 0 && (
+              <div
+                className="streak-pill"
+                title={`Consecutive login streak: ${state.engagement.currentStreak} ${state.engagement.currentStreak === 1 ? "day" : "days"} (Best: ${state.engagement.longestStreak}d)`}
+              >
+                <PixelIcon name="flame" size={14} />
+                <span>{state.engagement.currentStreak}d</span>
+              </div>
+            )}
             <button
               type="button"
               className="small-action top-plan-btn"
@@ -583,6 +643,8 @@ export default function Home() {
             normalizedAllowance={normalizedAllowance}
             goals={state.goals}
             transactions={state.transactions}
+            currentStreak={state.engagement.currentStreak}
+            longestStreak={state.engagement.longestStreak}
             onNavigate={navigate}
           />
         )}
@@ -594,6 +656,8 @@ export default function Home() {
             setFilter={setTxFilter}
             allowanceAmount={state.profile.allowanceAmount}
             allowanceFrequency={state.profile.allowanceFrequency}
+            autoLogEnabled={state.automation.autoLogDailyAllowance}
+            onToggleAutoLog={handleToggleAutoLog}
             onAdd={handleAddTransaction}
             onLogAllowance={handleLogAllowance}
             onDelete={handleDeleteTransaction}
@@ -656,6 +720,7 @@ export default function Home() {
               playSfx("toggle");
               setState((prev) => ({ ...prev, dark: !prev.dark }));
             }}
+            onToggleAutoLog={handleToggleAutoLog}
             onToggleMusic={handleToggleMusic}
             onUpdateAudio={handleUpdateAudio}
             onPlaySfx={playSfx}
@@ -696,6 +761,16 @@ export default function Home() {
           geminiKey={geminiKey}
           onPlaySfx={playSfx}
           onNavigate={navigate}
+          onAcknowledgeAbsence={() => {
+            const today = todayIsoDate();
+            setState((prev) => ({
+              ...prev,
+              engagement: {
+                ...prev.engagement,
+                absenceAcknowledgedDate: today,
+              },
+            }));
+          }}
         />
       )}
     </main>
@@ -741,6 +816,8 @@ function DashboardView({
   normalizedAllowance,
   goals,
   transactions,
+  currentStreak,
+  longestStreak,
   onNavigate,
 }: {
   name: string;
@@ -755,6 +832,8 @@ function DashboardView({
   normalizedAllowance: { daily: number; monthly: number; yearly: number };
   goals: Goal[];
   transactions: Transaction[];
+  currentStreak: number;
+  longestStreak: number;
   onNavigate: (view: View) => void;
 }) {
   const safeRatio =
@@ -842,11 +921,15 @@ function DashboardView({
           </div>
           <div>
             <span className="stat-icon peach">
-              <PixelIcon name="jar" size={14} />
+              <PixelIcon name="flame" size={14} />
             </span>
-            <small>Active goals ({goals.length})</small>
-            <strong>{money(totalSavedInGoals)}</strong>
-            <em>Saved toward targets</em>
+            <small>Login streak &amp; goals</small>
+            <strong>
+              {currentStreak > 0 ? `${currentStreak}d streak` : `${goals.length} goals`}
+            </strong>
+            <em>
+              Best {longestStreak}d · {goals.length} active goals · {money(totalSavedInGoals)} saved
+            </em>
           </div>
         </div>
       </section>
@@ -966,6 +1049,8 @@ function TransactionsView({
   setFilter,
   allowanceAmount,
   allowanceFrequency,
+  autoLogEnabled,
+  onToggleAutoLog,
   onAdd,
   onLogAllowance,
   onDelete,
@@ -975,6 +1060,8 @@ function TransactionsView({
   setFilter: (value: "all" | "income" | "expense") => void;
   allowanceAmount: number;
   allowanceFrequency: AllowanceFrequency;
+  autoLogEnabled: boolean;
+  onToggleAutoLog: () => void;
   onAdd: (event: FormEvent<HTMLFormElement>) => void;
   onLogAllowance: () => void;
   onDelete: (id: string) => void;
@@ -989,11 +1076,21 @@ function TransactionsView({
         title="Transactions"
         copy="Track your allowance, side income, and daily expenses locally."
         action={
-          allowanceAmount > 0 ? (
-            <button type="button" className="primary-action" onClick={onLogAllowance}>
-              <span>＋</span> Log {allowanceFrequency} allowance ({money(allowanceAmount)})
+          <div className="tx-actions-bar">
+            <button
+              type="button"
+              className={autoLogEnabled ? "audio-pill playing" : "audio-pill"}
+              onClick={onToggleAutoLog}
+              title="Automatically log daily allowance each day even without logging in"
+            >
+              <span>Auto-log daily: {autoLogEnabled ? "On" : "Off"}</span>
             </button>
-          ) : undefined
+            {allowanceAmount > 0 && (
+              <button type="button" className="primary-action" onClick={onLogAllowance}>
+                <span>＋</span> Log {allowanceFrequency} allowance ({money(allowanceAmount)})
+              </button>
+            )}
+          </div>
         }
       />
 
