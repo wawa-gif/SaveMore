@@ -18,7 +18,7 @@ import { QuickGuideModal } from "@/components/QuickGuideModal";
 import { SettingsView } from "@/components/SettingsView";
 import { evaluateBudgetGuard } from "@/lib/budgetGuard";
 import { cafeAudio, getSeasonTrackLabel } from "@/lib/cafeAudio";
-import { normalizeAllowance } from "@/lib/predictiveEngine";
+import { estimateReadyDateFromPace, normalizeAllowance } from "@/lib/predictiveEngine";
 import { resolveSeasonTheme } from "@/lib/seasonTheme";
 import {
   createSampleState,
@@ -446,14 +446,22 @@ export default function Home() {
   };
 
   const handlePromoteWishlistToGoal = (item: WishlistItem) => {
+    const liveSaved = item.price > 0 ? Math.min(item.price, Math.max(0, safeToSave)) : 0;
+    const remaining = Math.max(0, item.price - liveSaved);
+    const liveDue =
+      remaining === 0
+        ? "Today"
+        : item.recommendedPerPeriod && item.period
+          ? estimateReadyDateFromPace(remaining, item.recommendedPerPeriod, item.period)
+          : item.estimatedDate || "No date";
     const newGoal: Goal = {
       id: createId("goal"),
       title: item.title,
-      saved: Math.min(item.price, item.saved),
+      saved: liveSaved,
       target: item.price,
       priority: "Normal",
-      due: item.estimatedDate || "No date",
-      color: "orange",
+      due: liveDue,
+      color: remaining === 0 ? "green" : "orange",
       sourceUrl: item.sourceUrl,
     };
     setState((prev) => ({
@@ -738,6 +746,8 @@ export default function Home() {
         {active === "Wishlist" && (
           <WishlistView
             wishlist={state.wishlist}
+            safeToSave={safeToSave}
+            safetyBuffer={state.profile.safetyBuffer}
             onPlan={() => navigate("Plan a Purchase")}
             onPromote={handlePromoteWishlistToGoal}
             onReplan={handleReplanWishlistItem}
@@ -1386,12 +1396,16 @@ function GoalsView({
 
 function WishlistView({
   wishlist,
+  safeToSave,
+  safetyBuffer,
   onPlan,
   onPromote,
   onReplan,
   onRemove,
 }: {
   wishlist: WishlistItem[];
+  safeToSave: number;
+  safetyBuffer: number;
   onPlan: () => void;
   onPromote: (item: WishlistItem) => void;
   onReplan: (item: WishlistItem) => void;
@@ -1402,7 +1416,7 @@ function WishlistView({
       <Header
         eyebrow="PLANNED PURCHASES"
         title="Wishlist"
-        copy="Keep Shopee, Lazada, and online finds visible with their predicted saving paths."
+        copy={`Progress updates automatically from your ${money(safeToSave)} safe-to-save balance above your ${money(safetyBuffer)} buffer.`}
         action={
           <button type="button" className="primary-action" onClick={onPlan}>
             <span>＋</span> Plan a purchase
@@ -1412,7 +1426,18 @@ function WishlistView({
 
       <div className="wishlist-grid">
         {wishlist.map((item) => {
-          const pct = Math.min(100, Math.round((item.saved / item.price) * 100));
+          const liveSaved = item.price > 0 ? Math.min(item.price, Math.max(0, safeToSave)) : 0;
+          const remaining = Math.max(0, item.price - liveSaved);
+          const pct =
+            item.price > 0 ? Math.min(100, Math.round((liveSaved / item.price) * 100)) : 0;
+          const isReady = item.price > 0 && remaining === 0;
+          const liveReadyLabel = isReady
+            ? "Ready now"
+            : item.recommendedPerPeriod && item.period
+              ? `Ready ${estimateReadyDateFromPace(remaining, item.recommendedPerPeriod, item.period)}`
+              : item.estimatedDate
+                ? `Ready ${item.estimatedDate}`
+                : "";
           return (
             <div className="wishlist-card panel" key={item.id}>
               <div className="card-top">
@@ -1435,16 +1460,20 @@ function WishlistView({
               {item.chosenPlanName && item.recommendedPerPeriod && item.period && (
                 <div className="wishlist-plan-pill">
                   {item.chosenPlanName} plan · {money(item.recommendedPerPeriod)}/{item.period}
-                  {item.estimatedDate ? ` · Ready ${item.estimatedDate}` : ""}
+                  {liveReadyLabel ? ` · ${liveReadyLabel}` : ""}
                 </div>
               )}
 
               <div className="wishlist-progress">
-                <span>{money(item.saved)} saved</span>
+                <span>
+                  {isReady
+                    ? `${money(liveSaved)} saved · Ready!`
+                    : `${money(liveSaved)} / ${money(item.price)} saved`}
+                </span>
                 <span>{pct}%</span>
               </div>
               <div className="goal-meter">
-                <i className="orange" style={{ width: `${pct}%` }} />
+                <i className={isReady ? "green" : "orange"} style={{ width: `${pct}%` }} />
               </div>
 
               {item.sourceUrl && (

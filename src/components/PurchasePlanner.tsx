@@ -91,7 +91,7 @@ export function PurchasePlanner({
     profile.allowanceFrequency
   );
   const [editingAllowance, setEditingAllowance] = useState(profile.allowanceAmount <= 0);
-  const [useSafeUpfront, setUseSafeUpfront] = useState(false);
+  const [useSafeUpfront, setUseSafeUpfront] = useState(safeToSave > 0);
 
   const [cadenceTab, setCadenceTab] = useState<AllowanceFrequency>(profile.allowanceFrequency);
   const [selectedPlanName, setSelectedPlanName] = useState<PlanTierName>("Balanced");

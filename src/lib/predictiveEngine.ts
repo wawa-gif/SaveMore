@@ -132,6 +132,17 @@ function formatEstimatedDate(days: number): string {
   });
 }
 
+export function estimateReadyDateFromPace(
+  remainingTarget: number,
+  perPeriod: number,
+  period: AllowanceFrequency
+): string {
+  if (remainingTarget <= 0) return "Today";
+  const dailyPace = normalizeAllowance(perPeriod, period).daily;
+  if (dailyPace <= 0) return "No date";
+  return formatEstimatedDate(Math.max(1, Math.ceil(remainingTarget / dailyPace)));
+}
+
 export function valueForCadence(
   plan: Pick<BudgetPlanOption, "dailySave" | "monthlySave" | "yearlySave">,
   cadence: AllowanceFrequency
