@@ -58,7 +58,7 @@ const TOUR_STEPS: TourStep[] = [
     eyebrow: "STEP 04 / 07 · PREDICTIVE AI",
     title: "Paste Shopee, Lazada, or Amazon links",
     description:
-      "Paste any product URL and optional price here. SaveMore predicts Fast, Balanced, and Relaxed daily, monthly, and yearly saving plans.",
+      "Paste any product URL and optional price here. SomeDay predicts Fast, Balanced, and Relaxed daily, monthly, and yearly saving plans.",
     actionHint: "Try it: paste a product link above and click Analyze ↗.",
     icon: "planner",
     view: "Plan a Purchase",

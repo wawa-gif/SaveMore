@@ -94,7 +94,7 @@ export function SettingsView({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `savemore-backup-${todayIsoDate()}.json`;
+    link.download = `someday-backup-${todayIsoDate()}.json`;
     link.click();
     URL.revokeObjectURL(url);
     onNotify("JSON backup downloaded.");
@@ -182,7 +182,7 @@ export function SettingsView({
               <strong>Auto-log Daily Allowance</strong>
               <small>
                 Automatically logs your daily allowance ({money(normalized.daily)}/day) each
-                calendar day — even when you don&apos;t open SaveMore.
+                calendar day — even when you don&apos;t open SomeDay.
               </small>
             </div>
             <button
@@ -381,7 +381,7 @@ export function SettingsView({
           <p className="eyebrow">PREDICTIVE AI (OPTIONAL)</p>
           <h2>Gemini AI Advisor</h2>
           <p className="muted-copy">
-            SaveMore&apos;s built-in predictive budget engine always works offline. Optionally add
+            SomeDay&apos;s built-in predictive budget engine always works offline. Optionally add
             your own Google Gemini API key to get AI price estimates and tailored purchase advice.
             Your key is kept only in this browser&apos;s localStorage and never included in JSON
             exports.

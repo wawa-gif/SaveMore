@@ -74,7 +74,7 @@ export function OnboardingSetup({
               <PixelCoffeeMug steaming size={32} />
               <div>
                 <span className="brand-text">
-                  save<span>more</span>
+                  Some<span>Day</span>
                 </span>
                 <span className="brand-sub season-sub">
                   <SeasonBadgeIcon season={seasonTheme.id} size={12} /> {seasonTheme.badge}

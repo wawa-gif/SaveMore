@@ -26,7 +26,7 @@ export async function fetchGeminiProductAdvice(
 
   const normalized = normalizeAllowance(params.allowanceAmount, params.allowanceFrequency);
   const prompt = [
-    "You are SaveMore's calm, practical personal finance & purchase-planning AI advisor for users in the Philippines (currency: PHP ₱).",
+    "You are SomeDay's calm, practical personal finance & purchase-planning AI advisor for users in the Philippines (currency: PHP ₱).",
     "Analyze the product URL and the user's allowance snapshot below, and respond ONLY with a JSON object matching this schema:",
     "{",
     '  "refinedTitle": "string (clean, readable product name inferred from URL/title)",',
@@ -150,7 +150,7 @@ export async function fetchGeminiBudgetNudge(params: {
   }
 
   const prompt = [
-    "You are SaveMore's cozy pixel café barista AI buddy helping a user in the Philippines (PHP ₱) recover from overspending.",
+    "You are SomeDay's cozy pixel café barista AI buddy helping a user in the Philippines (PHP ₱) recover from overspending.",
     "Reply with ONLY a JSON object: { \"tip\": \"string (1 to 2 warm, practical sentences)\" }.",
     "",
     `Warning Type: ${params.status.badge} — ${params.status.title}`,

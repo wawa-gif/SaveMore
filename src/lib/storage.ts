@@ -18,8 +18,10 @@ import type {
   WishlistItem,
 } from "@/lib/types";
 
-export const STORAGE_KEY = "savemore_state_v1";
-export const GEMINI_KEY_STORAGE = "savemore_gemini_key";
+export const STORAGE_KEY = "someday_state_v1";
+export const LEGACY_STORAGE_KEY = "savemore_state_v1";
+export const GEMINI_KEY_STORAGE = "someday_gemini_key";
+export const LEGACY_GEMINI_KEY_STORAGE = "savemore_gemini_key";
 
 export const DEFAULT_AUDIO: AudioSettings = {
   musicEnabled: false,
@@ -402,7 +404,9 @@ function getSnapshot(): AppState {
   }
   let raw: string | null = null;
   try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
+    raw =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
   } catch {
     return cachedSnapshot;
   }
@@ -435,7 +439,11 @@ function subscribe(listener: () => void): () => void {
     };
   }
   const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) {
+    if (
+      event.key === STORAGE_KEY ||
+      event.key === LEGACY_STORAGE_KEY ||
+      event.key === null
+    ) {
       cachedRaw = null;
       notifyListeners();
     }
@@ -498,7 +506,11 @@ function subscribeGeminiKey(listener: () => void): () => void {
     };
   }
   const onStorage = (event: StorageEvent) => {
-    if (event.key === GEMINI_KEY_STORAGE || event.key === null) {
+    if (
+      event.key === GEMINI_KEY_STORAGE ||
+      event.key === LEGACY_GEMINI_KEY_STORAGE ||
+      event.key === null
+    ) {
       geminiListeners.forEach((cb) => cb());
     }
   };
@@ -512,7 +524,11 @@ function subscribeGeminiKey(listener: () => void): () => void {
 function getGeminiKeySnapshot(): string {
   if (typeof window === "undefined") return "";
   try {
-    return window.localStorage.getItem(GEMINI_KEY_STORAGE) ?? "";
+    return (
+      window.localStorage.getItem(GEMINI_KEY_STORAGE) ??
+      window.localStorage.getItem(LEGACY_GEMINI_KEY_STORAGE) ??
+      ""
+    );
   } catch {
     return "";
   }
@@ -530,6 +546,7 @@ export function setGeminiApiKey(nextKey: string): void {
         window.localStorage.setItem(GEMINI_KEY_STORAGE, trimmed);
       } else {
         window.localStorage.removeItem(GEMINI_KEY_STORAGE);
+        window.localStorage.removeItem(LEGACY_GEMINI_KEY_STORAGE);
       }
     } catch {
       // Ignore storage errors

@@ -159,7 +159,7 @@ export function InsightsView({
       )}
 
       <div className="panel principles">
-        <p className="eyebrow">HOW SAVEMORE THINKS</p>
+        <p className="eyebrow">HOW SOMEDAY THINKS</p>
         <h2>Plans should bend with real life.</h2>
         <p>
           We protect your safety buffer first, normalize your daily, monthly, or yearly allowance

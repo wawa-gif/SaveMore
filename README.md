@@ -1,6 +1,6 @@
-# SaveMore
+# SomeDay
 
-SaveMore is a personal savings, allowance tracking, and predictive purchase-planning website built with Next.js, React, TypeScript, and Tailwind CSS.
+SomeDay is a personal savings, allowance tracking, and predictive purchase-planning website built with Next.js, React, TypeScript, and Tailwind CSS.
 
 ## Features
 
@@ -36,3 +36,15 @@ To test the production export locally:
 npm run export
 npx serve out
 ```
+
+## Set Up Your Own URL (Custom Domain)
+
+1. Buy a domain (or use Cloudflare / Vercel for a free custom subdomain like `someday.vercel.app` or `someday.pages.dev`).
+2. **Option A — GitHub Pages Custom Domain**:
+   - Create `public/CNAME` containing your domain (for example, `someday.yourdomain.com` or `yourdomain.com`) and commit/push. `next.config.ts` automatically disables the repo `basePath` when `public/CNAME` is present.
+   - In your domain registrar's DNS settings, add a `CNAME` record pointing `www` (or your subdomain) to `wawa-gif.github.io`, or `A` records pointing your apex domain to GitHub Pages' IPs (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`).
+   - Open your GitHub repository **Settings > Pages**, enter your custom domain, and enable **Enforce HTTPS**.
+3. **Option B — Rename Repository on GitHub**:
+   - In GitHub **Settings > General > Repository name**, rename `SaveMore` to `SomeDay` so the default GitHub Pages URL becomes `https://wawa-gif.github.io/SomeDay/` (`next.config.ts` reads `GITHUB_REPOSITORY` automatically).
+4. **Option C — Vercel or Cloudflare Pages (Free Root URL)**:
+   - Connect the GitHub repository to Vercel or Cloudflare Pages (`npm run export`, output directory `out`) to get a clean root URL such as `https://someday.vercel.app` or connect a custom domain with automatic SSL.

@@ -707,7 +707,7 @@ export function PurchasePlanner({
                 <div className="ai-result-body">
                   <h3>Built-in predictive engine active</h3>
                   <p className="muted-copy">
-                    SaveMore automatically calculates your daily, monthly, and yearly plans locally
+                    SomeDay automatically calculates your daily, monthly, and yearly plans locally
                     using your allowance and spending history. Want AI price estimation &amp; custom
                     advice? Add your own free Gemini API key in Settings.
                   </p>

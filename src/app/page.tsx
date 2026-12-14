@@ -537,7 +537,7 @@ export default function Home() {
             <PixelCoffeeMug steaming size={28} />
             <div>
               <span className="brand-text">
-                save<span>more</span>
+                Some<span>Day</span>
               </span>
               <span className="brand-sub">RETRO CAFÉ</span>
             </div>

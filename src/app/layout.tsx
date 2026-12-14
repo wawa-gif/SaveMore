@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "save more café | Cozy retro budget & purchase planner",
+  title: "SomeDay Café | Cozy retro budget & purchase planner",
   description: "A cozy pixel café space to track your allowance and plan purchases locally.",
 };
 
