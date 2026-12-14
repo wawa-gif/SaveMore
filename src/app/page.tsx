@@ -59,6 +59,33 @@ const PRIORITY_COLOR_MAP: Record<GoalPriority, GoalColor> = {
   Low: "blue",
 };
 
+const TRANSACTIONS_PER_PAGE = 7;
+
+function buildPageNumbers(current: number, total: number): Array<number | "ellipsis"> {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  const pages = Array.from(
+    new Set([
+      1,
+      total,
+      Math.max(1, current - 1),
+      Math.min(total, Math.max(1, current)),
+      Math.min(total, current + 1),
+    ])
+  ).sort((a, b) => a - b);
+
+  const items: Array<number | "ellipsis"> = [];
+  for (const num of pages) {
+    const prev = items[items.length - 1];
+    if (typeof prev === "number" && num - prev > 1) {
+      items.push("ellipsis");
+    }
+    items.push(num);
+  }
+  return items;
+}
+
 export default function Home() {
   const { state, setState, isClient } = useAppState();
   const [geminiKey, setGeminiKey] = useGeminiApiKey();
@@ -66,6 +93,7 @@ export default function Home() {
   const [active, setActive] = useState<View>("Dashboard");
   const [notice, setNotice] = useState("");
   const [txFilter, setTxFilter] = useState<"all" | "income" | "expense">("all");
+  const [txPage, setTxPage] = useState(1);
   const [plannerDraft, setPlannerDraft] = useState<PlannerDraft | null>(null);
   const [plannerInstanceKey, setPlannerInstanceKey] = useState(0);
   const [settingsInstanceKey, setSettingsInstanceKey] = useState(0);
@@ -334,6 +362,7 @@ export default function Home() {
       ...prev,
       transactions: [newTx, ...prev.transactions],
     }));
+    setTxPage(1);
     form.reset();
     if (newTx.kind === "expense" && nextGuard.hasWarning) {
       playSfx("error");
@@ -360,6 +389,7 @@ export default function Home() {
       ...prev,
       transactions: [newTx, ...prev.transactions],
     }));
+    setTxPage(1);
     playSfx("coin");
     showNotice(`Logged ${money(state.profile.allowanceAmount)} allowance.`);
   };
@@ -723,7 +753,16 @@ export default function Home() {
           <TransactionsView
             transactions={state.transactions}
             filter={txFilter}
-            setFilter={setTxFilter}
+            setFilter={(nextFilter) => {
+              playSfx("tap");
+              setTxFilter(nextFilter);
+              setTxPage(1);
+            }}
+            page={txPage}
+            setPage={(nextPage) => {
+              playSfx("tap");
+              setTxPage(nextPage);
+            }}
             allowanceAmount={state.profile.allowanceAmount}
             allowanceFrequency={state.profile.allowanceFrequency}
             autoLogEnabled={state.automation.autoLogDailyAllowance}
@@ -1130,6 +1169,8 @@ function TransactionsView({
   transactions,
   filter,
   setFilter,
+  page,
+  setPage,
   allowanceAmount,
   allowanceFrequency,
   autoLogEnabled,
@@ -1141,6 +1182,8 @@ function TransactionsView({
   transactions: Transaction[];
   filter: "all" | "income" | "expense";
   setFilter: (value: "all" | "income" | "expense") => void;
+  page: number;
+  setPage: (value: number) => void;
   allowanceAmount: number;
   allowanceFrequency: AllowanceFrequency;
   autoLogEnabled: boolean;
@@ -1151,6 +1194,11 @@ function TransactionsView({
 }) {
   const filtered =
     filter === "all" ? transactions : transactions.filter((item) => item.kind === filter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / TRANSACTIONS_PER_PAGE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIndex = (safePage - 1) * TRANSACTIONS_PER_PAGE;
+  const paginated = filtered.slice(startIndex, startIndex + TRANSACTIONS_PER_PAGE);
+  const pageNumbers = buildPageNumbers(safePage, totalPages);
 
   return (
     <>
@@ -1198,34 +1246,86 @@ function TransactionsView({
             </div>
           </div>
 
-          {filtered.length > 0 ? (
-            filtered.map((item) => {
-              const isIncome = item.kind === "income";
-              return (
-                <div className="activity-row" key={item.id}>
-                  <span className={isIncome ? "activity-icon positive" : "activity-icon"}>
-                    <PixelIcon name={isIncome ? "arrow-in" : "arrow-out"} size={14} />
-                  </span>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <small>
-                      {item.category} · {item.occurredOn}
-                    </small>
+          {paginated.length > 0 ? (
+            <>
+              {paginated.map((item) => {
+                const isIncome = item.kind === "income";
+                return (
+                  <div className="activity-row" key={item.id}>
+                    <span className={isIncome ? "activity-icon positive" : "activity-icon"}>
+                      <PixelIcon name={isIncome ? "arrow-in" : "arrow-out"} size={14} />
+                    </span>
+                    <div>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {item.category} · {item.occurredOn}
+                      </small>
+                    </div>
+                    <b className={isIncome ? "positive-text" : ""}>
+                      {isIncome ? "+" : "−"} {money(item.amount)}
+                    </b>
+                    <button
+                      type="button"
+                      className="delete-icon"
+                      aria-label={`Remove ${item.title}`}
+                      onClick={() => onDelete(item.id)}
+                    >
+                      ×
+                    </button>
                   </div>
-                  <b className={isIncome ? "positive-text" : ""}>
-                    {isIncome ? "+" : "−"} {money(item.amount)}
-                  </b>
-                  <button
-                    type="button"
-                    className="delete-icon"
-                    aria-label={`Remove ${item.title}`}
-                    onClick={() => onDelete(item.id)}
-                  >
-                    ×
-                  </button>
-                </div>
-              );
-            })
+                );
+              })}
+
+              {totalPages > 1 && (
+                <nav className="ledger-pagination" aria-label="Recorded entries pages">
+                  <span className="ledger-page-summary">
+                    Showing {startIndex + 1}–{Math.min(startIndex + TRANSACTIONS_PER_PAGE, filtered.length)} of{" "}
+                    {filtered.length}
+                  </span>
+                  <div className="ledger-page-controls">
+                    <button
+                      type="button"
+                      className="ledger-page-btn"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage(safePage - 1)}
+                    >
+                      ← Prev
+                    </button>
+                    {pageNumbers.map((entry, index) =>
+                      entry === "ellipsis" ? (
+                        <span
+                          key={`ellipsis-${index}`}
+                          className="ledger-page-ellipsis"
+                          aria-hidden="true"
+                        >
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={entry}
+                          type="button"
+                          className={
+                            entry === safePage ? "ledger-page-btn active" : "ledger-page-btn"
+                          }
+                          aria-current={entry === safePage ? "page" : undefined}
+                          onClick={() => setPage(entry)}
+                        >
+                          {entry}
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      className="ledger-page-btn"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setPage(safePage + 1)}
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </nav>
+              )}
+            </>
           ) : (
             <p className="muted-copy">
               Start tracking your cash flow by recording an allowance, income, or expense.

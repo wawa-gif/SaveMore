@@ -2057,6 +2057,62 @@ h2 span {
   padding: 14px 0;
 }
 
+.ledger-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 2px dashed var(--line);
+  margin-top: 8px;
+  padding-top: 14px;
+}
+
+.ledger-page-summary {
+  color: var(--muted);
+  font: 700 11px var(--mono);
+}
+
+.ledger-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ledger-page-btn {
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  padding: 5px 10px;
+  font: 700 11px var(--mono);
+  box-shadow: 2px 2px 0 var(--shadow);
+  min-width: 30px;
+  cursor: pointer;
+}
+
+.ledger-page-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.ledger-page-btn.active {
+  background: var(--caramel);
+  color: #fff9ec;
+}
+
+.ledger-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ledger-page-ellipsis {
+  color: var(--muted);
+  font: 700 11px var(--mono);
+  padding: 0 3px;
+}
+
 .goal-cards {
   display: grid;
   gap: 14px;
@@ -2769,6 +2825,7 @@ h2 span {
 .dark-mode .seg-btn.active,
 .dark-mode .cadence-tab.active,
 .dark-mode .filter-pill.active,
+.dark-mode .ledger-page-btn.active,
 .dark-mode .plan-head b,
 .dark-mode .url-input button {
   color: #1a120f;
