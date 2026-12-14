@@ -615,7 +615,8 @@ button {
 
 .icon-button,
 .theme-pill,
-.audio-pill {
+.audio-pill,
+.guide-pill {
   border: 2px solid var(--border);
   background: var(--card);
   color: var(--ink);
@@ -633,10 +634,16 @@ button {
 
 .theme-pill,
 .audio-pill,
+.guide-pill,
 .streak-pill {
   padding: 0 11px;
   gap: 7px;
   font: 700 12px var(--mono);
+}
+
+.guide-pill b {
+  color: var(--caramel);
+  font-weight: 800;
 }
 
 .streak-pill {
@@ -669,7 +676,8 @@ button {
 
 .icon-button:hover,
 .theme-pill:hover,
-.audio-pill:hover {
+.audio-pill:hover,
+.guide-pill:hover {
   background: var(--card-warm);
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--shadow);
@@ -677,7 +685,8 @@ button {
 
 .icon-button:active,
 .theme-pill:active,
-.audio-pill:active {
+.audio-pill:active,
+.guide-pill:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 var(--shadow);
 }
@@ -2927,6 +2936,7 @@ h2 span {
   }
 
   .theme-pill span,
+  .guide-pill span,
   .audio-pill > span:last-child {
     display: none;
   }
@@ -3185,8 +3195,9 @@ h2 span {
 .guide-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  background: rgba(10, 6, 5, 0.68);
+  z-index: 100;
+  overflow-y: auto;
+  background: rgba(10, 6, 5, 0.72);
   display: grid;
   place-items: center;
   padding: 20px;

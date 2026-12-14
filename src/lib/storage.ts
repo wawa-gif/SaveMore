@@ -384,9 +384,7 @@ export function sanitizeImportedState(input: unknown): AppState | null {
     automation,
     engagement,
     guideCompleted:
-      typeof input.guideCompleted === "boolean"
-        ? input.guideCompleted
-        : Boolean(profile.setupCompleted),
+      typeof input.guideCompleted === "boolean" ? input.guideCompleted : false,
   };
 }
 

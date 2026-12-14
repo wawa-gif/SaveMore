@@ -185,7 +185,9 @@ export default function Home() {
         autoLogDailyAllowance,
         lastAutoLoggedDate: null,
       },
+      guideCompleted: false,
     }));
+    setGuideManualOpen(true);
     setSettingsInstanceKey((prev) => prev + 1);
     showNotice("Allowance profile saved locally.");
   };
@@ -215,8 +217,16 @@ export default function Home() {
 
   const handleLoadSample = () => {
     playSfx("sparkle");
+    const wasNewSetup = !state.profile.setupCompleted;
     const sample = createSampleState();
-    setState((prev) => ({ ...sample, audio: prev.audio }));
+    setState((prev) => ({
+      ...sample,
+      audio: prev.audio,
+      guideCompleted: wasNewSetup ? false : prev.guideCompleted,
+    }));
+    if (wasNewSetup) {
+      setGuideManualOpen(true);
+    }
     setSettingsInstanceKey((prev) => prev + 1);
     setPlannerInstanceKey((prev) => prev + 1);
     setActive("Dashboard");
@@ -232,7 +242,9 @@ export default function Home() {
         name: prev.profile.name || "Friend",
         setupCompleted: true,
       },
+      guideCompleted: false,
     }));
+    setGuideManualOpen(true);
   };
 
   if (isClient && !state.profile.setupCompleted) {
@@ -487,6 +499,7 @@ export default function Home() {
   const handleResetAll = () => {
     cafeAudio.stopMusic();
     playSfx("delete");
+    setGuideManualOpen(false);
     setState(() => DEFAULT_STATE);
     setGeminiKey("");
     setSettingsInstanceKey((prev) => prev + 1);
@@ -621,6 +634,19 @@ export default function Home() {
               onClick={() => navigate("Settings")}
             >
               <PixelIcon name="settings" size={16} />
+            </button>
+            <button
+              type="button"
+              className="guide-pill"
+              aria-label="Open Quick Guide"
+              title="Open Quick Guide"
+              onClick={() => {
+                playSfx("tap");
+                setGuideManualOpen(true);
+              }}
+            >
+              <b>?</b>
+              <span>Guide</span>
             </button>
             <button
               type="button"
