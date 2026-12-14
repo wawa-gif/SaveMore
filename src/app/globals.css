@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -18,9 +18,9 @@
   --shadow: #3a2215;
   --bevel-light: rgba(255, 255, 255, 0.65);
   --bevel-dark: rgba(58, 34, 21, 0.16);
-  --pixel: 'Press Start 2P', 'Space Mono', monospace;
-  --sans: 'Pixelify Sans', 'Space Mono', sans-serif;
-  --mono: 'Space Mono', monospace;
+  --pixel: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 * {
@@ -42,8 +42,9 @@ body {
   background-size: 12px 12px;
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 15px;
-  -webkit-font-smoothing: none;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s, color 0.25s;
 }
 
@@ -204,6 +205,139 @@ button {
   animation-duration: 8.5s;
 }
 
+.cafe-motes .mote-7 {
+  left: 24%;
+  top: 14%;
+  width: 4px;
+  height: 4px;
+  animation-delay: -1.8s;
+  animation-duration: 11.5s;
+}
+
+.cafe-motes .mote-8 {
+  left: 66%;
+  top: 40%;
+  width: 3px;
+  height: 3px;
+  animation-delay: -4.6s;
+  animation-duration: 9.5s;
+}
+
+/* Seasonal particle styles */
+.cafe-motes[data-season="winter"] span,
+.cafe-motes[data-season="christmas"] span {
+  top: -8%;
+  width: 5px;
+  height: 5px;
+  background: #e6f2ff;
+  opacity: 0.45;
+  animation: snow-fall 10s linear infinite;
+}
+
+.cafe-motes[data-season="christmas"] span:nth-child(even) {
+  background: #f5c35b;
+  width: 4px;
+  height: 4px;
+  animation: mote-float 7.5s steps(6) infinite;
+}
+
+.cafe-motes[data-season="spring"] span {
+  top: -8%;
+  width: 7px;
+  height: 4px;
+  background: #f4a4c0;
+  opacity: 0.45;
+  animation: petal-drift 11s linear infinite;
+}
+
+.cafe-motes[data-season="autumn"] span,
+.cafe-motes[data-season="thanksgiving"] span {
+  top: -8%;
+  width: 6px;
+  height: 5px;
+  background: #e87d44;
+  opacity: 0.42;
+  animation: leaf-fall 10.5s linear infinite;
+}
+
+.cafe-motes[data-season="autumn"] span:nth-child(odd),
+.cafe-motes[data-season="thanksgiving"] span:nth-child(odd) {
+  background: #df9a2f;
+}
+
+.cafe-motes[data-season="valentines"] span {
+  background: #f0739a;
+  width: 5px;
+  height: 5px;
+}
+
+.cafe-motes[data-season="halloween"] span {
+  background: #f58634;
+}
+
+.cafe-motes[data-season="halloween"] span:nth-child(even) {
+  background: #b28df0;
+}
+
+.cafe-motes[data-season="new-year"] span {
+  background: #f7d97e;
+  width: 5px;
+  height: 5px;
+}
+
+.cafe-motes[data-season="new-year"] span:nth-child(even) {
+  background: #7ad9b0;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate(0, -5vh);
+    opacity: 0.15;
+  }
+  50% {
+    transform: translate(18px, 50vh);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-10px, 108vh);
+    opacity: 0.1;
+  }
+}
+
+@keyframes petal-drift {
+  0% {
+    transform: translate(-20px, -5vh);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate(34px, 52vh);
+    opacity: 0.52;
+  }
+  100% {
+    transform: translate(75px, 108vh);
+    opacity: 0.1;
+  }
+}
+
+@keyframes leaf-fall {
+  0% {
+    transform: translate(0, -5vh);
+    opacity: 0.2;
+  }
+  35% {
+    transform: translate(-22px, 35vh);
+    opacity: 0.5;
+  }
+  70% {
+    transform: translate(22px, 70vh);
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate(-8px, 108vh);
+    opacity: 0.1;
+  }
+}
+
 @keyframes mote-float {
   0% {
     transform: translate(0, 0);
@@ -293,18 +427,41 @@ button {
 }
 
 .brand-sub {
-  display: block;
-  font: 700 8px var(--pixel);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 10px var(--mono);
   color: var(--muted);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   margin-top: 3px;
+}
+
+.season-pill {
+  margin-top: 14px;
+  width: 100%;
+  border: 2px solid var(--border);
+  background: var(--card-warm);
+  color: var(--ink);
+  padding: 7px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.04em;
+  box-shadow: 2px 2px 0 var(--shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.season-pill:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .sidebar-label {
   color: var(--muted);
-  font: 700 8px var(--pixel);
+  font: 700 10px var(--mono);
   letter-spacing: 0.08em;
-  margin: 28px 6px 12px;
+  margin: 20px 6px 10px;
   text-transform: uppercase;
 }
 
@@ -497,20 +654,32 @@ button {
   padding: 30px 0 26px;
 }
 
+.big-number,
+.save-amount,
+.goal-card-total strong,
+.plan-option > strong,
+.activity-row > b,
+.balance-breakdown strong,
+.mini-stats strong,
+.wishlist-card > strong,
+.cadence-breakdown strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .eyebrow {
   margin: 0;
   color: var(--muted);
-  font: 700 9px var(--pixel);
+  font: 700 11px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .page-intro h1 {
-  font: 700 38px var(--sans);
-  letter-spacing: -0.5px;
+  font: 800 34px var(--sans);
+  letter-spacing: -0.02em;
   margin: 8px 0 6px;
-  line-height: 1.05;
+  line-height: 1.1;
 }
 
 .page-intro h1 span,
@@ -2010,6 +2179,25 @@ h2 span {
   box-shadow: 2px 2px 0 var(--shadow);
 }
 
+.season-select {
+  border: 2px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 10px;
+  font: 600 13px var(--sans);
+  box-shadow: 2px 2px 0 var(--shadow);
+  min-width: 220px;
+}
+
+.season-active-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--caramel);
+  font: 600 12px var(--mono);
+}
+
 .ai-status-line {
   display: flex;
   gap: 8px;
@@ -2251,6 +2439,186 @@ h2 span {
   background-size: 100% 100%, 12px 12px;
 }
 
+/* Seasonal & Holiday Palettes (Light + Midnight Dark) */
+[data-season="spring"] {
+  --caramel: #c85b81;
+  --accent: #3d8759;
+  --amber: #dba43b;
+  --mint: #d7ecda;
+}
+.dark-mode[data-season="spring"],
+:root.dark-mode[data-season="spring"] {
+  --paper: #140f12;
+  --sidebar: #1d1419;
+  --card: #261b21;
+  --card-warm: #32222b;
+  --line: #4d3542;
+  --caramel: #f08eb0;
+  --accent: #7ed99c;
+  --mint: #213c2c;
+}
+
+[data-season="summer"] {
+  --caramel: #d97e24;
+  --accent: #2c8878;
+  --amber: #e6b42e;
+  --mint: #d4ece5;
+}
+.dark-mode[data-season="summer"],
+:root.dark-mode[data-season="summer"] {
+  --paper: #130f0a;
+  --sidebar: #1c160e;
+  --card: #251d13;
+  --card-warm: #322618;
+  --line: #4d3b27;
+  --caramel: #f2a649;
+  --accent: #64d4c0;
+  --mint: #1d3c37;
+}
+
+[data-season="autumn"] {
+  --caramel: #c65826;
+  --accent: #5c7d46;
+  --amber: #db942b;
+  --mint: #dfead3;
+}
+.dark-mode[data-season="autumn"],
+:root.dark-mode[data-season="autumn"] {
+  --paper: #140d09;
+  --sidebar: #1d130d;
+  --card: #271a12;
+  --card-warm: #342217;
+  --line: #4f3627;
+  --caramel: #e87d44;
+  --accent: #9ac478;
+  --mint: #283823;
+}
+
+[data-season="winter"] {
+  --caramel: #557ea6;
+  --accent: #3c7a64;
+  --amber: #dba344;
+  --mint: #d6e9e4;
+}
+.dark-mode[data-season="winter"],
+:root.dark-mode[data-season="winter"] {
+  --paper: #0e1217;
+  --sidebar: #141a21;
+  --card: #1b232c;
+  --card-warm: #232e3a;
+  --line: #364758;
+  --caramel: #7eb2e0;
+  --accent: #76cca9;
+  --mint: #1d3632;
+}
+
+[data-season="new-year"] {
+  --caramel: #c48d21;
+  --accent: #3a8768;
+  --amber: #e8c246;
+  --mint: #d8ece3;
+}
+.dark-mode[data-season="new-year"],
+:root.dark-mode[data-season="new-year"] {
+  --paper: #111116;
+  --sidebar: #181820;
+  --card: #20202b;
+  --card-warm: #2a2836;
+  --line: #424054;
+  --caramel: #f2c45a;
+  --accent: #7ad9b0;
+  --mint: #1f3932;
+}
+
+[data-season="valentines"] {
+  --caramel: #c7466f;
+  --accent: #4c8566;
+  --amber: #e68fa8;
+  --mint: #daebd9;
+}
+.dark-mode[data-season="valentines"],
+:root.dark-mode[data-season="valentines"] {
+  --paper: #160d12;
+  --sidebar: #20121a;
+  --card: #2a1822;
+  --card-warm: #381f2d;
+  --line: #543144;
+  --caramel: #f0739a;
+  --accent: #85d1a6;
+  --mint: #223b2f;
+}
+
+[data-season="halloween"] {
+  --caramel: #d9621e;
+  --accent: #7952b3;
+  --amber: #edb22e;
+  --mint: #e5dcf2;
+}
+.dark-mode[data-season="halloween"],
+:root.dark-mode[data-season="halloween"] {
+  --paper: #110c14;
+  --sidebar: #19111d;
+  --card: #221727;
+  --card-warm: #2e1d26;
+  --line: #4a3352;
+  --caramel: #f58634;
+  --accent: #b28df0;
+  --mint: #2d2342;
+}
+
+[data-season="thanksgiving"] {
+  --caramel: #b54837;
+  --accent: #5c7d48;
+  --amber: #de9e33;
+  --mint: #e1ebd3;
+}
+.dark-mode[data-season="thanksgiving"],
+:root.dark-mode[data-season="thanksgiving"] {
+  --paper: #150e0a;
+  --sidebar: #1f140e;
+  --card: #291b13;
+  --card-warm: #362317;
+  --line: #523627;
+  --caramel: #e06e58;
+  --accent: #99c278;
+  --mint: #293822;
+}
+
+[data-season="christmas"] {
+  --caramel: #be3939;
+  --accent: #2e7d4f;
+  --amber: #e6b445;
+  --mint: #d4ebdc;
+}
+.dark-mode[data-season="christmas"],
+:root.dark-mode[data-season="christmas"] {
+  --paper: #0e1411;
+  --sidebar: #141e19;
+  --card: #1b2821;
+  --card-warm: #2b211e;
+  --line: #395043;
+  --caramel: #e86464;
+  --accent: #6bd193;
+  --mint: #1d3c2b;
+}
+
+[data-season="christmas"] .cafe-awning {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--caramel) 0 16px,
+    var(--card) 16px 32px,
+    var(--accent) 32px 48px
+  );
+}
+
+[data-season="halloween"] .cafe-awning {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--caramel) 0 18px,
+    #221727 18px 36px
+  );
+}
+
 .dark-mode .stat-icon.peach,
 .dark-mode .activity-icon,
 .dark-mode .goal-chip.orange,
@@ -2438,6 +2806,16 @@ h2 span {
 
   .theme-pill span {
     display: none;
+  }
+
+  .setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .season-select {
+    width: 100%;
+    min-width: 0;
   }
 }
 

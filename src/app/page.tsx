@@ -8,11 +8,13 @@ import {
   CafeAwningBar,
   PixelCoffeeMug,
   PixelIcon,
+  SeasonBadgeIcon,
   type PixelIconName,
 } from "@/components/PixelIcons";
 import { PlannerDraft, PurchasePlanner } from "@/components/PurchasePlanner";
 import { SettingsView } from "@/components/SettingsView";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
+import { resolveSeasonTheme } from "@/lib/seasonTheme";
 import {
   createSampleState,
   DEFAULT_STATE,
@@ -25,6 +27,7 @@ import type {
   Goal,
   GoalColor,
   GoalPriority,
+  SeasonPreference,
   Transaction,
   UserProfile,
   View,
@@ -59,9 +62,12 @@ export default function Home() {
   const [plannerInstanceKey, setPlannerInstanceKey] = useState(0);
   const [settingsInstanceKey, setSettingsInstanceKey] = useState(0);
 
+  const seasonTheme = resolveSeasonTheme(state.seasonPreference, isClient);
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark-mode", state.dark);
-  }, [state.dark]);
+    document.documentElement.dataset.season = seasonTheme.id;
+  }, [state.dark, seasonTheme.id]);
 
   useEffect(() => {
     if (!notice) return;
@@ -113,6 +119,7 @@ export default function Home() {
     return (
       <OnboardingSetup
         dark={state.dark}
+        seasonTheme={seasonTheme}
         onToggleDark={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
         onComplete={handleCompleteOnboarding}
         onLoadSample={handleLoadSample}
@@ -332,8 +339,11 @@ export default function Home() {
   };
 
   return (
-    <main className={state.dark ? "app-shell dark-mode" : "app-shell"}>
-      <CafeAmbientMotes />
+    <main
+      className={state.dark ? "app-shell dark-mode" : "app-shell"}
+      data-season={seasonTheme.id}
+    >
+      <CafeAmbientMotes season={seasonTheme.id} />
       <aside className="sidebar">
         <CafeAwningBar />
         <div className="sidebar-inner">
@@ -346,6 +356,15 @@ export default function Home() {
               <span className="brand-sub">RETRO CAFÉ</span>
             </div>
           </div>
+          <button
+            type="button"
+            className="season-pill"
+            onClick={() => navigate("Settings")}
+            title={seasonTheme.greeting}
+          >
+            <SeasonBadgeIcon season={seasonTheme.id} size={13} />
+            <span>{seasonTheme.badge}</span>
+          </button>
           <div className="sidebar-label">CAFÉ LEDGER</div>
 
           <nav className="nav-list" aria-label="Primary navigation">
@@ -523,6 +542,16 @@ export default function Home() {
             }}
             onResetAll={handleResetAll}
             onNotify={showNotice}
+            activeSeason={seasonTheme}
+            onChangeSeason={(pref: SeasonPreference) => {
+              setState((prev) => ({ ...prev, seasonPreference: pref }));
+              const nextTheme = resolveSeasonTheme(pref, isClient);
+              showNotice(
+                pref === "auto"
+                  ? `Season set to Auto (${nextTheme.label}).`
+                  : `Theme switched to ${nextTheme.label}.`
+              );
+            }}
           />
         )}
         </div>

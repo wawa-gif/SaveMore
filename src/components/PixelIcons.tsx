@@ -1,4 +1,5 @@
 import React from "react";
+import type { SeasonThemeId } from "@/lib/types";
 
 export type PixelIconName =
   | "dashboard"
@@ -82,17 +83,101 @@ export function CafeAwningBar({ className = "" }: { className?: string }) {
   return <div className={className ? `cafe-awning ${className}` : "cafe-awning"} aria-hidden="true" />;
 }
 
-export function CafeAmbientMotes() {
+export function CafeAmbientMotes({ season }: { season: SeasonThemeId }) {
   return (
-    <div className="cafe-motes" aria-hidden="true">
+    <div className="cafe-motes" data-season={season} aria-hidden="true">
       <span className="mote-1" />
       <span className="mote-2" />
       <span className="mote-3" />
       <span className="mote-4" />
       <span className="mote-5" />
       <span className="mote-6" />
+      <span className="mote-7" />
+      <span className="mote-8" />
     </div>
   );
+}
+
+export function SeasonBadgeIcon({
+  season,
+  size = 14,
+}: {
+  season: SeasonThemeId;
+  size?: number;
+}) {
+  switch (season) {
+    case "spring":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+          <rect x="6" y="2" width="4" height="3" fill="#f08eb0" />
+          <rect x="6" y="11" width="4" height="3" fill="#f08eb0" />
+          <rect x="2" y="6" width="3" height="4" fill="#f08eb0" />
+          <rect x="11" y="6" width="3" height="4" fill="#f08eb0" />
+          <rect x="6" y="6" width="4" height="4" fill="#f5c35b" />
+        </svg>
+      );
+    case "summer":
+      return <PixelIcon name="sun" size={size} />;
+    case "autumn":
+    case "thanksgiving":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+          <rect x="7" y="2" width="2" height="3" fill="#e87d44" />
+          <rect x="4" y="5" width="8" height="3" fill="#e87d44" />
+          <rect x="3" y="7" width="10" height="3" fill="#df9a2f" />
+          <rect x="5" y="10" width="6" height="2" fill="#c85a28" />
+          <rect x="7" y="12" width="2" height="2" fill="#765742" />
+        </svg>
+      );
+    case "winter":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+          <rect x="7" y="2" width="2" height="12" fill="#8cc4f0" />
+          <rect x="2" y="7" width="12" height="2" fill="#8cc4f0" />
+          <rect x="4" y="4" width="2" height="2" fill="#d9eeff" />
+          <rect x="10" y="4" width="2" height="2" fill="#d9eeff" />
+          <rect x="4" y="10" width="2" height="2" fill="#d9eeff" />
+          <rect x="10" y="10" width="2" height="2" fill="#d9eeff" />
+        </svg>
+      );
+    case "christmas":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+          <rect x="7" y="1" width="2" height="2" fill="#f2c14e" />
+          <rect x="6" y="3" width="4" height="2" fill="#4f9e6d" />
+          <rect x="4" y="5" width="8" height="3" fill="#3a8558" />
+          <rect x="3" y="8" width="10" height="3" fill="#2e7d4f" />
+          <rect x="6" y="6" width="1" height="1" fill="#e86464" />
+          <rect x="9" y="9" width="1" height="1" fill="#f2c14e" />
+          <rect x="7" y="11" width="2" height="3" fill="#765742" />
+        </svg>
+      );
+    case "halloween":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+          <rect x="7" y="2" width="2" height="2" fill="#6bd193" />
+          <rect x="4" y="4" width="8" height="2" fill="#f58634" />
+          <rect x="3" y="6" width="10" height="6" fill="#d9621e" />
+          <rect x="4" y="12" width="8" height="2" fill="#b84a16" />
+          <rect x="5" y="7" width="2" height="2" fill="#f5c35b" />
+          <rect x="9" y="7" width="2" height="2" fill="#f5c35b" />
+          <rect x="6" y="10" width="4" height="1" fill="#f5c35b" />
+        </svg>
+      );
+    case "valentines":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+          <rect x="3" y="4" width="4" height="2" fill="#f0739a" />
+          <rect x="9" y="4" width="4" height="2" fill="#f0739a" />
+          <rect x="2" y="6" width="12" height="3" fill="#f0739a" />
+          <rect x="4" y="9" width="8" height="2" fill="#c94b72" />
+          <rect x="6" y="11" width="4" height="2" fill="#c94b72" />
+          <rect x="7" y="13" width="2" height="1" fill="#c94b72" />
+        </svg>
+      );
+    case "new-year":
+      return <PixelIcon name="sparkle" size={size} />;
+  }
 }
 
 export function PixelIcon({

@@ -12,6 +12,19 @@ export type View =
 export type GoalPriority = "Essential" | "High" | "Normal" | "Low";
 export type GoalColor = "green" | "orange" | "blue";
 
+export type SeasonThemeId =
+  | "spring"
+  | "summer"
+  | "autumn"
+  | "winter"
+  | "new-year"
+  | "valentines"
+  | "halloween"
+  | "thanksgiving"
+  | "christmas";
+
+export type SeasonPreference = "auto" | SeasonThemeId;
+
 export type UserProfile = {
   name: string;
   allowanceAmount: number;
@@ -64,6 +77,7 @@ export type AppState = {
   goals: Goal[];
   wishlist: WishlistItem[];
   dark: boolean;
+  seasonPreference: SeasonPreference;
 };
 
 export type ParsedProduct = {

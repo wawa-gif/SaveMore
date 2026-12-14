@@ -1,16 +1,19 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState } from "react";
-import { PixelIcon } from "@/components/PixelIcons";
+import { PixelIcon, SeasonBadgeIcon } from "@/components/PixelIcons";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
+import { SEASON_OPTIONS, type SeasonThemeMeta } from "@/lib/seasonTheme";
 import { sanitizeImportedState } from "@/lib/storage";
-import type { AllowanceFrequency, AppState, UserProfile } from "@/lib/types";
+import type { AllowanceFrequency, AppState, SeasonPreference, UserProfile } from "@/lib/types";
 import { money, todayIsoDate } from "@/lib/types";
 
 type SettingsViewProps = {
   state: AppState;
+  activeSeason: SeasonThemeMeta;
   geminiKey: string;
   onToggleDark: () => void;
+  onChangeSeason: (pref: SeasonPreference) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onSaveGeminiKey: (key: string) => void;
   onLoadSample: () => void;
@@ -21,8 +24,10 @@ type SettingsViewProps = {
 
 export function SettingsView({
   state,
+  activeSeason,
   geminiKey,
   onToggleDark,
+  onChangeSeason,
   onSaveProfile,
   onSaveGeminiKey,
   onLoadSample,
@@ -127,6 +132,32 @@ export function SettingsView({
               {state.dark ? "Midnight Café" : "Morning Roast"}
               <PixelIcon name={state.dark ? "moon" : "sun"} size={15} />
             </button>
+          </div>
+          <div className="setting-row">
+            <div>
+              <strong>Season &amp; Holiday Theme</strong>
+              <small>
+                Automatically adapts with the calendar, or pick any season/holiday to preview.
+                <span className="season-active-note">
+                  <SeasonBadgeIcon season={activeSeason.id} size={13} /> Active:{" "}
+                  {state.seasonPreference === "auto"
+                    ? `Auto (${activeSeason.label})`
+                    : activeSeason.label}
+                </span>
+              </small>
+            </div>
+            <select
+              className="season-select"
+              aria-label="Season and holiday theme"
+              value={state.seasonPreference}
+              onChange={(event) => onChangeSeason(event.target.value as SeasonPreference)}
+            >
+              {SEASON_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="setting-row">
             <div>

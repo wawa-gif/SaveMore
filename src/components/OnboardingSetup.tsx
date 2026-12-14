@@ -1,13 +1,21 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { CafeAmbientMotes, CafeAwningBar, PixelCoffeeMug, PixelIcon } from "@/components/PixelIcons";
+import {
+  CafeAmbientMotes,
+  CafeAwningBar,
+  PixelCoffeeMug,
+  PixelIcon,
+  SeasonBadgeIcon,
+} from "@/components/PixelIcons";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
+import type { SeasonThemeMeta } from "@/lib/seasonTheme";
 import type { AllowanceFrequency, UserProfile } from "@/lib/types";
 import { money } from "@/lib/types";
 
 type OnboardingSetupProps = {
   dark: boolean;
+  seasonTheme: SeasonThemeMeta;
   onToggleDark: () => void;
   onComplete: (profile: UserProfile) => void;
   onLoadSample: () => void;
@@ -16,6 +24,7 @@ type OnboardingSetupProps = {
 
 export function OnboardingSetup({
   dark,
+  seasonTheme,
   onToggleDark,
   onComplete,
   onLoadSample,
@@ -43,8 +52,8 @@ export function OnboardingSetup({
   };
 
   return (
-    <main className={dark ? "auth-shell dark-mode" : "auth-shell"}>
-      <CafeAmbientMotes />
+    <main className={dark ? "auth-shell dark-mode" : "auth-shell"} data-season={seasonTheme.id}>
+      <CafeAmbientMotes season={seasonTheme.id} />
       <div className="auth-card onboarding-card panel">
         <CafeAwningBar />
         <div className="onboarding-body">
@@ -55,7 +64,9 @@ export function OnboardingSetup({
                 <span className="brand-text">
                   save<span>more</span>
                 </span>
-                <span className="brand-sub">COZY LOCAL CAFÉ</span>
+                <span className="brand-sub season-sub">
+                  <SeasonBadgeIcon season={seasonTheme.id} size={12} /> {seasonTheme.badge}
+                </span>
               </div>
             </div>
             <button
@@ -68,11 +79,11 @@ export function OnboardingSetup({
               <span>{dark ? "Light" : "Dark"}</span>
             </button>
           </div>
-          <p className="eyebrow">PULL UP A CHAIR · LOCAL BROWSER CAFÉ</p>
+          <p className="eyebrow">PULL UP A CHAIR · {seasonTheme.badge}</p>
           <h1>Set up your allowance</h1>
           <p className="intro-copy">
-            Your numbers stay privately in this browser. Tell SaveMore your allowance rhythm so
-            our predictive planner can brew realistic purchase budgets.
+            {seasonTheme.greeting}. Your numbers stay privately in this browser so our predictive
+            planner can brew realistic purchase budgets.
           </p>
 
         <form onSubmit={handleSubmit}>

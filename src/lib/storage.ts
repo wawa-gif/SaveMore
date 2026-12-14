@@ -8,6 +8,7 @@ import type {
   GoalColor,
   GoalPriority,
   PlanTierName,
+  SeasonPreference,
   Transaction,
   UserProfile,
   WishlistItem,
@@ -29,6 +30,7 @@ export const DEFAULT_STATE: AppState = {
   goals: [],
   wishlist: [],
   dark: true,
+  seasonPreference: "auto",
 };
 
 function offsetIsoDate(daysOffset: number): string {
@@ -139,6 +141,7 @@ export function createSampleState(): AppState {
       },
     ],
     dark: true,
+    seasonPreference: "auto",
   };
 }
 
@@ -146,6 +149,18 @@ const VALID_FREQUENCIES = new Set<AllowanceFrequency>(["daily", "monthly", "year
 const VALID_PRIORITIES = new Set<GoalPriority>(["Essential", "High", "Normal", "Low"]);
 const VALID_COLORS = new Set<GoalColor>(["green", "orange", "blue"]);
 const VALID_PLANS = new Set<PlanTierName>(["Fast", "Balanced", "Relaxed"]);
+const VALID_SEASONS = new Set<SeasonPreference>([
+  "auto",
+  "spring",
+  "summer",
+  "autumn",
+  "winter",
+  "new-year",
+  "valentines",
+  "halloween",
+  "thanksgiving",
+  "christmas",
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -250,12 +265,15 @@ export function sanitizeImportedState(input: unknown): AppState | null {
       })
     : [];
 
+  const seasonPref = toSafeString(input.seasonPreference, "auto") as SeasonPreference;
+
   return {
     profile,
     transactions,
     goals,
     wishlist,
     dark: typeof input.dark === "boolean" ? input.dark : true,
+    seasonPreference: VALID_SEASONS.has(seasonPref) ? seasonPref : "auto",
   };
 }
 
