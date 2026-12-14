@@ -14,6 +14,7 @@ import {
   type PixelIconName,
 } from "@/components/PixelIcons";
 import { PlannerDraft, PurchasePlanner } from "@/components/PurchasePlanner";
+import { QuickGuideModal } from "@/components/QuickGuideModal";
 import { SettingsView } from "@/components/SettingsView";
 import { evaluateBudgetGuard } from "@/lib/budgetGuard";
 import { cafeAudio, getSeasonTrackLabel } from "@/lib/cafeAudio";
@@ -68,8 +69,11 @@ export default function Home() {
   const [plannerDraft, setPlannerDraft] = useState<PlannerDraft | null>(null);
   const [plannerInstanceKey, setPlannerInstanceKey] = useState(0);
   const [settingsInstanceKey, setSettingsInstanceKey] = useState(0);
+  const [guideManualOpen, setGuideManualOpen] = useState(false);
 
   const seasonTheme = resolveSeasonTheme(state.seasonPreference, isClient);
+  const isGuideOpen =
+    isClient && state.profile.setupCompleted && (!state.guideCompleted || guideManualOpen);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark-mode", state.dark);
@@ -491,6 +495,17 @@ export default function Home() {
     showNotice("All local data cleared.");
   };
 
+  const handleCloseGuide = (completed: boolean) => {
+    setGuideManualOpen(false);
+    setState((prev) => ({
+      ...prev,
+      guideCompleted: true,
+    }));
+    if (completed) {
+      showNotice("You're all set! Open Quick Guide anytime from the sidebar.");
+    }
+  };
+
   return (
     <main
       className={state.dark ? "app-shell dark-mode" : "app-shell"}
@@ -536,16 +551,32 @@ export default function Home() {
             ))}
           </nav>
 
-          <button
-            type="button"
-            className={active === "Settings" ? "nav-item settings active" : "nav-item settings"}
-            onClick={() => navigate("Settings")}
-          >
-            <span className="nav-icon">
-              <PixelIcon name="settings" size={16} />
-            </span>
-            Settings
-          </button>
+          <div className="sidebar-bottom-links">
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => {
+                playSfx("tap");
+                setGuideManualOpen(true);
+              }}
+            >
+              <span className="nav-icon">
+                <PixelIcon name="sparkle" size={16} />
+              </span>
+              Quick Guide
+            </button>
+
+            <button
+              type="button"
+              className={active === "Settings" ? "nav-item active" : "nav-item"}
+              onClick={() => navigate("Settings")}
+            >
+              <span className="nav-icon">
+                <PixelIcon name="settings" size={16} />
+              </span>
+              Settings
+            </button>
+          </div>
 
           <div className="sidebar-foot">
             <div className="avatar">{displayName.slice(0, 2).toUpperCase()}</div>
@@ -736,6 +767,10 @@ export default function Home() {
               setSettingsInstanceKey((prev) => prev + 1);
             }}
             onResetAll={handleResetAll}
+            onOpenGuide={() => {
+              playSfx("tap");
+              setGuideManualOpen(true);
+            }}
             onNotify={showNotice}
             activeSeason={seasonTheme}
             onChangeSeason={(pref: SeasonPreference) => {
@@ -771,6 +806,13 @@ export default function Home() {
               },
             }));
           }}
+        />
+      )}
+      {isGuideOpen && (
+        <QuickGuideModal
+          onClose={handleCloseGuide}
+          onNavigate={navigate}
+          onPlaySfx={playSfx}
         />
       )}
     </main>

@@ -507,6 +507,13 @@ button {
   width: 18px;
 }
 
+.sidebar-bottom-links {
+  margin-top: auto;
+  margin-bottom: 14px;
+  display: grid;
+  gap: 5px;
+}
+
 .settings {
   margin-top: auto;
   margin-bottom: 16px;
@@ -3174,6 +3181,116 @@ h2 span {
   }
 }
 
+/* Quick Guide Modal */
+.guide-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 6, 5, 0.68);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.guide-modal {
+  width: min(100%, 560px);
+  overflow: hidden;
+  animation: bubble-pop 0.22s steps(4);
+}
+
+.guide-body {
+  padding: 22px 26px 24px;
+}
+
+.guide-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-step-dots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 14px 0 20px;
+}
+
+.guide-dot {
+  height: 9px;
+  border: 2px solid var(--border);
+  background: var(--paper);
+  padding: 0;
+  transition: background-color 0.15s;
+}
+
+.guide-dot.done {
+  background: var(--accent);
+}
+
+.guide-dot.active {
+  background: var(--caramel);
+}
+
+.guide-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.guide-hero-icon {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--border);
+  background: var(--card-warm);
+  color: var(--caramel);
+  display: grid;
+  place-items: center;
+  box-shadow: 3px 3px 0 var(--shadow);
+  flex-shrink: 0;
+}
+
+.guide-hero h2 {
+  font: 800 24px var(--sans);
+  margin: 0 0 4px;
+}
+
+.guide-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.guide-tips-list {
+  margin: 18px 0 22px;
+  padding: 14px 16px 14px 30px;
+  background: var(--paper);
+  border: 2px solid var(--border);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  display: grid;
+  gap: 8px;
+}
+
+.guide-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 2px dashed var(--line);
+}
+
+.guide-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pixel-mug,
   .pixel-blink,
@@ -3198,7 +3315,8 @@ h2 span {
   .eq-bars.active i,
   .ai-speech-bubble,
   .ai-sprite-btn.mood-danger,
-  .ai-alert-dot {
+  .ai-alert-dot,
+  .guide-modal {
     animation: none !important;
     transition: none !important;
   }

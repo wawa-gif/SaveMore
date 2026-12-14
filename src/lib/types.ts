@@ -112,6 +112,7 @@ export type AppState = {
   audio: AudioSettings;
   automation: AllowanceAutomation;
   engagement: EngagementState;
+  guideCompleted: boolean;
 };
 
 export type ParsedProduct = {

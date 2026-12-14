@@ -29,7 +29,7 @@ export const DEFAULT_AUDIO: AudioSettings = {
 };
 
 export const DEFAULT_AUTOMATION: AllowanceAutomation = {
-  autoLogDailyAllowance: true,
+  autoLogDailyAllowance: false,
   lastAutoLoggedDate: null,
 };
 
@@ -60,6 +60,7 @@ export const DEFAULT_STATE: AppState = {
   audio: DEFAULT_AUDIO,
   automation: DEFAULT_AUTOMATION,
   engagement: DEFAULT_ENGAGEMENT,
+  guideCompleted: false,
 };
 
 function offsetIsoDate(daysOffset: number): string {
@@ -173,8 +174,8 @@ export function createSampleState(): AppState {
     seasonPreference: "auto",
     audio: DEFAULT_AUDIO,
     automation: {
-      autoLogDailyAllowance: true,
-      lastAutoLoggedDate: offsetIsoDate(0),
+      autoLogDailyAllowance: false,
+      lastAutoLoggedDate: null,
     },
     engagement: {
       currentStreak: 4,
@@ -185,6 +186,7 @@ export function createSampleState(): AppState {
       autoLoggedTotalAmount: 0,
       absenceAcknowledgedDate: null,
     },
+    guideCompleted: false,
   };
 }
 
@@ -381,6 +383,10 @@ export function sanitizeImportedState(input: unknown): AppState | null {
     audio,
     automation,
     engagement,
+    guideCompleted:
+      typeof input.guideCompleted === "boolean"
+        ? input.guideCompleted
+        : Boolean(profile.setupCompleted),
   };
 }
 

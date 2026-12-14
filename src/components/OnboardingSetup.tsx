@@ -43,7 +43,7 @@ export function OnboardingSetup({
   const [frequency, setFrequency] = useState<AllowanceFrequency>("daily");
   const [safetyBuffer, setSafetyBuffer] = useState("1000");
   const [startingBalance, setStartingBalance] = useState("0");
-  const [autoLogDaily, setAutoLogDaily] = useState(true);
+  const [autoLogDaily, setAutoLogDaily] = useState(false);
 
   const parsedAllowance = Math.max(0, Number(allowanceAmount) || 0);
   const normalized = normalizeAllowance(parsedAllowance, frequency);
@@ -205,7 +205,7 @@ export function OnboardingSetup({
               }}
             />
             <span>
-              Automatically log my daily allowance each day (even if I don&apos;t log in)
+              Automatically log my daily allowance each day (optional — off by default)
             </span>
           </label>
 

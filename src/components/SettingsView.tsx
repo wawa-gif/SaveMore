@@ -31,6 +31,7 @@ type SettingsViewProps = {
   onLoadSample: () => void;
   onImportState: (nextState: AppState) => void;
   onResetAll: () => void;
+  onOpenGuide: () => void;
   onNotify: (message: string) => void;
 };
 
@@ -49,6 +50,7 @@ export function SettingsView({
   onLoadSample,
   onImportState,
   onResetAll,
+  onOpenGuide,
   onNotify,
 }: SettingsViewProps) {
   const [name, setName] = useState(state.profile.name);
@@ -197,6 +199,15 @@ export function SettingsView({
               <small>Used across balances, budgets, and goals.</small>
             </div>
             <strong>PHP ₱</strong>
+          </div>
+          <div className="setting-row">
+            <div>
+              <strong>Quick Guide / Tutorial</strong>
+              <small>Re-open the 5-step walkthrough on allowance, AI planning, and streaks.</small>
+            </div>
+            <button type="button" className="small-action" onClick={onOpenGuide}>
+              Open guide ↗
+            </button>
           </div>
           <div className="setting-row">
             <div>
