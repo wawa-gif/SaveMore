@@ -1,6 +1,12 @@
 # SaveMore
 
-SaveMore is a personal savings and purchase-planning website built with Next.js, React, TypeScript, and Tailwind CSS.
+SaveMore is a personal savings, allowance tracking, and predictive purchase-planning website built with Next.js, React, TypeScript, and Tailwind CSS.
+
+## Features
+
+- **100% Browser-Based (`localStorage`)**: All transactions, savings goals, wishlist items, and allowance preferences stay privately in your browser's `localStorage` with JSON backup export/import.
+- **Allowance-Aware Predictive Budget Planner**: Paste a product link from **Shopee**, **Lazada**, **Amazon**, **TikTok Shop**, **Zalora**, or other online stores to generate **Fast**, **Balanced**, and **Relaxed** saving schedules tailored to your **daily**, **monthly**, or **yearly** allowance and spending history.
+- **Optional Gemini AI Advisor (BYOK)**: Optionally add your own Gemini API key in **Settings** (stored locally in your browser) for AI-refined product names, estimated PHP prices, and personalized budget strategies.
 
 ## Run locally
 
@@ -13,7 +19,7 @@ Open http://localhost:3000.
 
 ## Deploy to GitHub Pages
 
-This repository is configured for a static export. GitHub Actions builds and publishes the site automatically whenever changes are pushed to `main`.
+This repository is configured for a static export (`output: "export"`). GitHub Actions builds and publishes the site automatically whenever changes are pushed to `main`.
 
 1. Push the repository to GitHub.
 2. Open **Settings > Pages** in the repository.
@@ -30,5 +36,3 @@ To test the production export locally:
 npm run export
 npx serve out
 ```
-
-The current app stores interactions in browser memory. Authentication, a database, and server-side product extraction will need a backend deployment separate from GitHub Pages.

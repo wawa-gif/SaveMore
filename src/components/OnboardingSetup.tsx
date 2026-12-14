@@ -1,0 +1,152 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { normalizeAllowance } from "@/lib/predictiveEngine";
+import type { AllowanceFrequency, UserProfile } from "@/lib/types";
+import { money } from "@/lib/types";
+
+type OnboardingSetupProps = {
+  dark: boolean;
+  onComplete: (profile: UserProfile) => void;
+  onLoadSample: () => void;
+  onSkip: () => void;
+};
+
+export function OnboardingSetup({
+  dark,
+  onComplete,
+  onLoadSample,
+  onSkip,
+}: OnboardingSetupProps) {
+  const [name, setName] = useState("");
+  const [allowanceAmount, setAllowanceAmount] = useState("500");
+  const [frequency, setFrequency] = useState<AllowanceFrequency>("daily");
+  const [safetyBuffer, setSafetyBuffer] = useState("1000");
+  const [startingBalance, setStartingBalance] = useState("0");
+
+  const parsedAllowance = Math.max(0, Number(allowanceAmount) || 0);
+  const normalized = normalizeAllowance(parsedAllowance, frequency);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onComplete({
+      name: name.trim() || "Friend",
+      allowanceAmount: parsedAllowance,
+      allowanceFrequency: frequency,
+      safetyBuffer: Math.max(0, Number(safetyBuffer) || 0),
+      startingBalance: Math.max(0, Number(startingBalance) || 0),
+      setupCompleted: true,
+    });
+  };
+
+  return (
+    <main className={dark ? "auth-shell dark-mode" : "auth-shell"}>
+      <div className="auth-card onboarding-card panel">
+        <div className="brand">
+          <span className="brand-mark">+</span>
+          <span>
+            save<span>more</span>
+          </span>
+        </div>
+        <p className="eyebrow">LOCAL BROWSER WORKSPACE · NO ACCOUNT NEEDED</p>
+        <h1>Set up your allowance</h1>
+        <p className="intro-copy">
+          Your numbers stay privately in this browser. Tell SaveMore your allowance rhythm so
+          our predictive planner can build realistic purchase budgets.
+        </p>
+
+        <form onSubmit={handleSubmit}>
+          <label>
+            Your name
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Nathan"
+              autoComplete="name"
+            />
+          </label>
+
+          <div className="onboarding-row">
+            <label>
+              Allowance amount (₱)
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={allowanceAmount}
+                onChange={(event) => setAllowanceAmount(event.target.value)}
+                placeholder="500"
+                required
+              />
+            </label>
+
+            <div className="frequency-field">
+              <span className="field-label">Allowance frequency</span>
+              <div className="segmented-control" role="group" aria-label="Allowance frequency">
+                {(["daily", "monthly", "yearly"] as AllowanceFrequency[]).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={frequency === option ? "seg-btn active" : "seg-btn"}
+                    onClick={() => setFrequency(option)}
+                  >
+                    {option.charAt(0).toUpperCase() + option.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {parsedAllowance > 0 && (
+            <div className="allowance-preview">
+              <span>Predictive baseline:</span>
+              <strong>
+                {money(normalized.daily)}/day · {money(normalized.monthly)}/mo ·{" "}
+                {money(normalized.yearly)}/yr
+              </strong>
+            </div>
+          )}
+
+          <div className="onboarding-row">
+            <label>
+              Safety buffer (₱)
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={safetyBuffer}
+                onChange={(event) => setSafetyBuffer(event.target.value)}
+                placeholder="1000"
+              />
+            </label>
+
+            <label>
+              Starting balance (₱, optional)
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={startingBalance}
+                onChange={(event) => setStartingBalance(event.target.value)}
+                placeholder="0"
+              />
+            </label>
+          </div>
+
+          <button className="primary-action" type="submit">
+            Start planning ↗
+          </button>
+        </form>
+
+        <div className="onboarding-actions">
+          <button type="button" className="small-action" onClick={onLoadSample}>
+            Load sample data
+          </button>
+          <button type="button" className="text-button" onClick={onSkip}>
+            Skip for now
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}

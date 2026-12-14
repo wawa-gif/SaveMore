@@ -1,0 +1,336 @@
+"use client";
+
+import { ChangeEvent, FormEvent, useState } from "react";
+import { normalizeAllowance } from "@/lib/predictiveEngine";
+import { sanitizeImportedState } from "@/lib/storage";
+import type { AllowanceFrequency, AppState, UserProfile } from "@/lib/types";
+import { money, todayIsoDate } from "@/lib/types";
+
+type SettingsViewProps = {
+  state: AppState;
+  geminiKey: string;
+  onToggleDark: () => void;
+  onSaveProfile: (profile: UserProfile) => void;
+  onSaveGeminiKey: (key: string) => void;
+  onLoadSample: () => void;
+  onImportState: (nextState: AppState) => void;
+  onResetAll: () => void;
+  onNotify: (message: string) => void;
+};
+
+export function SettingsView({
+  state,
+  geminiKey,
+  onToggleDark,
+  onSaveProfile,
+  onSaveGeminiKey,
+  onLoadSample,
+  onImportState,
+  onResetAll,
+  onNotify,
+}: SettingsViewProps) {
+  const [name, setName] = useState(state.profile.name);
+  const [allowanceAmount, setAllowanceAmount] = useState(
+    state.profile.allowanceAmount > 0 ? String(state.profile.allowanceAmount) : "0"
+  );
+  const [allowanceFrequency, setAllowanceFrequency] = useState<AllowanceFrequency>(
+    state.profile.allowanceFrequency
+  );
+  const [safetyBuffer, setSafetyBuffer] = useState(String(state.profile.safetyBuffer));
+  const [startingBalance, setStartingBalance] = useState(String(state.profile.startingBalance));
+
+  const [keyDraft, setKeyDraft] = useState(geminiKey);
+  const [showKey, setShowKey] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const previewAllowance = Math.max(0, Number(allowanceAmount) || 0);
+  const normalized = normalizeAllowance(previewAllowance, allowanceFrequency);
+
+  const handleSaveProfile = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSaveProfile({
+      name: name.trim() || "Friend",
+      allowanceAmount: Math.max(0, Number(allowanceAmount) || 0),
+      allowanceFrequency,
+      safetyBuffer: Math.max(0, Number(safetyBuffer) || 0),
+      startingBalance: Math.max(0, Number(startingBalance) || 0),
+      setupCompleted: true,
+    });
+    onNotify("Profile and allowance preferences saved.");
+  };
+
+  const handleSaveKey = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSaveGeminiKey(keyDraft);
+    onNotify(keyDraft.trim() ? "Gemini API key saved locally in browser." : "Gemini API key cleared.");
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `savemore-backup-${todayIsoDate()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onNotify("JSON backup downloaded.");
+  };
+
+  const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as unknown;
+      const sanitized = sanitizeImportedState(parsed);
+      if (!sanitized) {
+        onNotify("Invalid backup file format.");
+        return;
+      }
+      onImportState(sanitized);
+      setName(sanitized.profile.name);
+      setAllowanceAmount(String(sanitized.profile.allowanceAmount));
+      setAllowanceFrequency(sanitized.profile.allowanceFrequency);
+      setSafetyBuffer(String(sanitized.profile.safetyBuffer));
+      setStartingBalance(String(sanitized.profile.startingBalance));
+      onNotify("Backup restored into browser local storage.");
+    } catch {
+      onNotify("Could not read that JSON file.");
+    }
+  };
+
+  return (
+    <>
+      <div className="page-intro">
+        <div>
+          <p className="eyebrow">PREFERENCES &amp; LOCAL STORAGE</p>
+          <h1>
+            Settings<span>.</span>
+          </h1>
+          <p className="intro-copy">
+            All data lives locally in your browser. Tune your allowance, optional AI key, or export
+            a backup anytime.
+          </p>
+        </div>
+      </div>
+
+      <div className="settings-stack">
+        <div className="settings-list panel">
+          <div className="setting-row">
+            <div>
+              <strong>Appearance</strong>
+              <small>Choose a comfortable reading mode.</small>
+            </div>
+            <button type="button" className="toggle" onClick={onToggleDark}>
+              {state.dark ? "Dark" : "Light"} <span>{state.dark ? "☼" : "☾"}</span>
+            </button>
+          </div>
+          <div className="setting-row">
+            <div>
+              <strong>Currency</strong>
+              <small>Used across balances, budgets, and goals.</small>
+            </div>
+            <strong>PHP ₱</strong>
+          </div>
+          <div className="setting-row">
+            <div>
+              <strong>Storage mode</strong>
+              <small>Persisted automatically in browser localStorage (no external server).</small>
+            </div>
+            <strong>Local Browser</strong>
+          </div>
+        </div>
+
+        <form className="form-card panel" onSubmit={handleSaveProfile}>
+          <p className="eyebrow">ALLOWANCE &amp; SAFETY BUFFER</p>
+          <h2>Profile &amp; budget baseline</h2>
+
+          <label>
+            Your name
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Alex"
+            />
+          </label>
+
+          <div className="onboarding-row">
+            <label>
+              Allowance amount (₱)
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={allowanceAmount}
+                onChange={(event) => setAllowanceAmount(event.target.value)}
+              />
+            </label>
+
+            <div className="frequency-field">
+              <span className="field-label">Allowance frequency</span>
+              <div className="segmented-control">
+                {(["daily", "monthly", "yearly"] as AllowanceFrequency[]).map((freq) => (
+                  <button
+                    key={freq}
+                    type="button"
+                    className={allowanceFrequency === freq ? "seg-btn active" : "seg-btn"}
+                    onClick={() => setAllowanceFrequency(freq)}
+                  >
+                    {freq.charAt(0).toUpperCase() + freq.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {previewAllowance > 0 && (
+            <div className="allowance-preview">
+              <span>Normalized baseline:</span>
+              <strong>
+                {money(normalized.daily)}/day · {money(normalized.monthly)}/mo ·{" "}
+                {money(normalized.yearly)}/yr
+              </strong>
+            </div>
+          )}
+
+          <div className="onboarding-row">
+            <label>
+              Safety buffer (₱)
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={safetyBuffer}
+                onChange={(event) => setSafetyBuffer(event.target.value)}
+              />
+            </label>
+
+            <label>
+              Starting balance (₱)
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={startingBalance}
+                onChange={(event) => setStartingBalance(event.target.value)}
+              />
+            </label>
+          </div>
+
+          <button type="submit" className="primary-action">
+            Save preferences ↗
+          </button>
+        </form>
+
+        <form className="form-card panel" onSubmit={handleSaveKey}>
+          <p className="eyebrow">PREDICTIVE AI (OPTIONAL)</p>
+          <h2>Gemini AI Advisor</h2>
+          <p className="muted-copy">
+            SaveMore&apos;s built-in predictive budget engine always works offline. Optionally add
+            your own Google Gemini API key to get AI price estimates and tailored purchase advice.
+            Your key is kept only in this browser&apos;s localStorage and never included in JSON
+            exports.
+          </p>
+          <div className="ai-status-line">
+            <span>Status:</span>
+            <strong className={geminiKey ? "positive-text" : ""}>
+              {geminiKey ? "Connected (stored locally)" : "Using built-in predictive engine"}
+            </strong>
+          </div>
+          <label>
+            Gemini API Key
+            <div className="key-input-row">
+              <input
+                type={showKey ? "text" : "password"}
+                value={keyDraft}
+                onChange={(event) => setKeyDraft(event.target.value)}
+                placeholder="AIza..."
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                className="small-action"
+                onClick={() => setShowKey(!showKey)}
+              >
+                {showKey ? "Hide" : "Show"}
+              </button>
+            </div>
+          </label>
+          <div className="settings-btn-row">
+            <button type="submit" className="primary-action">
+              Save API key
+            </button>
+            {geminiKey && (
+              <button
+                type="button"
+                className="small-action"
+                onClick={() => {
+                  setKeyDraft("");
+                  onSaveGeminiKey("");
+                  onNotify("Gemini API key removed.");
+                }}
+              >
+                Clear key
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="form-card panel">
+          <p className="eyebrow">DATA MANAGEMENT</p>
+          <h2>Backup &amp; reset</h2>
+          <p className="muted-copy">
+            Export your transactions, goals, and wishlist as a JSON file before clearing browser
+            data or switching devices.
+          </p>
+          <div className="settings-btn-row">
+            <button type="button" className="small-action" onClick={handleExport}>
+              Export backup (.json)
+            </button>
+            <label className="small-action file-upload-btn">
+              Import backup (.json)
+              <input type="file" accept="application/json,.json" onChange={handleImport} hidden />
+            </label>
+            <button type="button" className="small-action" onClick={onLoadSample}>
+              Load sample data
+            </button>
+          </div>
+
+          <div className="reset-zone">
+            {!confirmReset ? (
+              <button
+                type="button"
+                className="danger-action"
+                onClick={() => setConfirmReset(true)}
+              >
+                Reset all local data
+              </button>
+            ) : (
+              <div className="confirm-reset-row">
+                <span>Clear all transactions, goals, wishlist, and profile?</span>
+                <button
+                  type="button"
+                  className="danger-action"
+                  onClick={() => {
+                    onResetAll();
+                    setConfirmReset(false);
+                  }}
+                >
+                  Confirm reset
+                </button>
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={() => setConfirmReset(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

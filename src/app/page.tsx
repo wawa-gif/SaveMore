@@ -1,76 +1,1106 @@
 ﻿"use client";
 
-import { FormEvent, useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { InsightsView } from "@/components/InsightsView";
+import { OnboardingSetup } from "@/components/OnboardingSetup";
+import { PlannerDraft, PurchasePlanner } from "@/components/PurchasePlanner";
+import { SettingsView } from "@/components/SettingsView";
+import { normalizeAllowance } from "@/lib/predictiveEngine";
+import {
+  createSampleState,
+  DEFAULT_STATE,
+  useAppState,
+  useGeminiApiKey,
+} from "@/lib/storage";
+import type {
+  AllowanceFrequency,
+  AppState,
+  Goal,
+  GoalColor,
+  GoalPriority,
+  Transaction,
+  UserProfile,
+  View,
+  WishlistItem,
+} from "@/lib/types";
+import { CATEGORIES, createId, money, todayIsoDate } from "@/lib/types";
 
-type Transaction = { id: string; title: string; category: string; amount: number; kind: "income" | "expense"; occurred_on: string };
-type Goal = { id: string; title: string; target_amount: number; saved_amount: number; priority: string; target_date: string | null };
-type WishlistItem = { id: string; title: string; price: number; source: string; source_url: string | null };
-const categories = ["Food", "Transportation", "Housing", "Utilities", "Education", "Healthcare", "Entertainment", "Shopping", "Subscriptions", "Other"];
-const money = (amount: number) => `â‚±${amount.toLocaleString()}`;
+const NAV_ITEMS: Array<{ view: View; icon: string }> = [
+  { view: "Dashboard", icon: "◒" },
+  { view: "Transactions", icon: "↗" },
+  { view: "Goals", icon: "◎" },
+  { view: "Wishlist", icon: "♡" },
+  { view: "Insights", icon: "◌" },
+  { view: "Plan a Purchase", icon: "✦" },
+];
+
+const PRIORITY_COLOR_MAP: Record<GoalPriority, GoalColor> = {
+  Essential: "green",
+  High: "orange",
+  Normal: "blue",
+  Low: "blue",
+};
 
 export default function Home() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(Boolean(supabase));
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [authError, setAuthError] = useState("");
+  const { state, setState, isClient } = useAppState();
+  const [geminiKey, setGeminiKey] = useGeminiApiKey();
+
+  const [active, setActive] = useState<View>("Dashboard");
   const [notice, setNotice] = useState("");
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
-  const [buffer, setBuffer] = useState(0);
-  const [active, setActive] = useState("Dashboard");
-  const [dark, setDark] = useState(false);
-  const [productUrl, setProductUrl] = useState("");
-  const [productTitle, setProductTitle] = useState("");
-  const [productPrice, setProductPrice] = useState("");
-  const addWishlist = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!supabase || !user) return; const value = productUrl.toLowerCase(); const source = value.includes("shopee") ? "Shopee" : value.includes("lazada") ? "Lazada" : value.includes("amazon") ? "Amazon" : "Online store"; const result = await supabase.from("wishlist_items").insert({ title: productTitle, price: Number(productPrice), source, source_url: productUrl }).select("id,title,price,source,source_url").single(); if (!result.error) { setWishlist([result.data as WishlistItem, ...wishlist]); setProductUrl(""); setProductTitle(""); setProductPrice(""); setNotice("Product added to your wishlist."); setActive("Wishlist"); } else setNotice(result.error.message); };
-
-  const loadData = async (userId: string) => {
-    if (!supabase) return;
-    const [transactionsResult, goalsResult, wishlistResult, preferencesResult] = await Promise.all([
-      supabase.from("transactions").select("id,title,category,amount,kind,occurred_on").eq("user_id", userId).order("created_at", { ascending: false }),
-      supabase.from("savings_goals").select("id,title,target_amount,saved_amount,priority,target_date").eq("user_id", userId).order("created_at", { ascending: false }),
-      supabase.from("wishlist_items").select("id,title,price,source,source_url").eq("user_id", userId).order("created_at", { ascending: false }),
-      supabase.from("financial_preferences").select("safety_buffer").eq("user_id", userId).maybeSingle(),
-    ]);
-    setTransactions((transactionsResult.data ?? []) as Transaction[]); setGoals((goalsResult.data ?? []) as Goal[]); setWishlist((wishlistResult.data ?? []) as WishlistItem[]); setBuffer(Number(preferencesResult.data?.safety_buffer ?? 0));
-  };
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setLoading(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
-    return () => listener.subscription.unsubscribe();
-  }, []);
+  const [txFilter, setTxFilter] = useState<"all" | "income" | "expense">("all");
+  const [plannerDraft, setPlannerDraft] = useState<PlannerDraft | null>(null);
+  const [plannerInstanceKey, setPlannerInstanceKey] = useState(0);
+  const [settingsInstanceKey, setSettingsInstanceKey] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
-    const refreshData = async () => { await loadData(user.id); };
-    void refreshData();
-  }, [user]);
-  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setAuthError(""); if (!supabase) { setAuthError("Connect Supabase using the environment variables in .env.local first."); return; }
-    const data = new FormData(event.currentTarget); const email = String(data.get("email")).trim(); const password = String(data.get("password"));
-    if (authMode === "register") { const name = String(data.get("name")).trim(); if (password.length < 8) { setAuthError("Password must be at least 8 characters."); return; } if (password !== data.get("confirmPassword")) { setAuthError("Passwords do not match."); return; } const result = await supabase.auth.signUp({ email, password, options: { data: { name } } }); if (result.error) setAuthError(result.error.message); else setNotice("Account created. Check your email if confirmation is enabled."); }
-    else { const result = await supabase.auth.signInWithPassword({ email, password }); if (result.error) setAuthError(result.error.message); }
+    if (!notice) return;
+    const timer = window.setTimeout(() => {
+      setNotice("");
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const showNotice = (message: string) => {
+    setNotice(message);
   };
-  const addTransaction = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!supabase || !user) return; const data = new FormData(event.currentTarget); const result = await supabase.from("transactions").insert({ title: data.get("title"), amount: Number(data.get("amount")), kind: data.get("kind"), category: data.get("category") }).select("id,title,category,amount,kind,occurred_on").single(); if (!result.error) { setTransactions([result.data as Transaction, ...transactions]); setNotice("Transaction saved."); event.currentTarget.reset(); } else setNotice(result.error.message); };
-  const addGoal = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!supabase || !user) return; const data = new FormData(event.currentTarget); const result = await supabase.from("savings_goals").insert({ title: data.get("title"), target_amount: Number(data.get("target")), priority: data.get("priority") }).select("id,title,target_amount,saved_amount,priority,target_date").single(); if (!result.error) { setGoals([result.data as Goal, ...goals]); setNotice("Savings goal created."); event.currentTarget.reset(); } else setNotice(result.error.message); };
-  const contribute = async (goal: Goal) => { if (!supabase || !user) return; const saved = Math.min(goal.target_amount, goal.saved_amount + 500); const result = await supabase.from("savings_goals").update({ saved_amount: saved }).eq("id", goal.id).eq("user_id", user.id).select("id,title,target_amount,saved_amount,priority,target_date").single(); if (!result.error) { setGoals(goals.map((item) => item.id === goal.id ? result.data as Goal : item)); setNotice("â‚±500 contributed."); } };
-  const logout = async () => { await supabase?.auth.signOut(); setTransactions([]); setGoals([]); setWishlist([]); setActive("Dashboard"); };
-  if (loading) return <main className="auth-shell"><p>Loading your account...</p></main>;
-  if (!user) return <Auth mode={authMode} setMode={setAuthMode} onSubmit={submitAuth} error={authError} notice={notice} />;
-  const income = transactions.filter((item) => item.kind === "income").reduce((sum, item) => sum + Number(item.amount), 0); const expenses = transactions.filter((item) => item.kind === "expense").reduce((sum, item) => sum + Number(item.amount), 0); const balance = income - expenses; const safeToSave = Math.max(balance - buffer, 0); const name = String(user.user_metadata?.name || user.email?.split("@")[0] || "there");
-  return <main className={dark ? "app-shell dark-mode" : "app-shell"}><aside className="sidebar"><div className="brand"><span className="brand-mark">+</span><span>save<span>more</span></span></div><div className="sidebar-label">Your private money space</div><nav className="nav-list" aria-label="Primary navigation">{["Dashboard", "Transactions", "Goals", "Wishlist", "Insights"].map((item) => <button className={active === item ? "nav-item active" : "nav-item"} onClick={() => setActive(item)} key={item}>{item}</button>)}</nav><button className="nav-item settings" onClick={logout}>Log out</button><div className="sidebar-foot"><div className="avatar">{name.slice(0, 2).toUpperCase()}</div><div><strong>{name}</strong><small>{user.email}</small></div></div></aside><section className="content"><header className="topbar"><div className="crumb">{active} <span>/</span> Your account</div><button className="icon-button" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? "Sun" : "Moon"}</button></header>{notice && <div className="toast" role="status">{notice}</div>}{active === "Dashboard" && <Dashboard name={name} balance={balance} income={income} expenses={expenses} safeToSave={safeToSave} goals={goals} onNavigate={setActive} />} {active === "Transactions" && <Transactions transactions={transactions} onAdd={addTransaction} />} {active === "Goals" && <Goals goals={goals} onAdd={addGoal} onContribute={contribute} />} {active === "Wishlist" && <Wishlist wishlist={wishlist} onPlan={() => setActive("Plan a Purchase")} />} {active === "Insights" && <EmptyView title="Insights" text={transactions.length ? "Insights will become clearer as you add more transactions." : "Add transactions to uncover your patterns."} action={() => setActive("Transactions")} actionText="Add transaction" />} {active === "Plan a Purchase" && <PurchasePlanner url={productUrl} setUrl={setProductUrl} title={productTitle} setTitle={setProductTitle} price={productPrice} setPrice={setProductPrice} onSubmit={addWishlist} />}</section></main>;
+
+  const navigate = (view: View) => {
+    if (view === "Plan a Purchase" && active !== "Plan a Purchase") {
+      setPlannerDraft(null);
+      setPlannerInstanceKey((prev) => prev + 1);
+    }
+    setActive(view);
+  };
+
+  const handleCompleteOnboarding = (profile: UserProfile) => {
+    setState((prev) => ({ ...prev, profile }));
+    setSettingsInstanceKey((prev) => prev + 1);
+    showNotice("Allowance profile saved locally.");
+  };
+
+  const handleLoadSample = () => {
+    const sample = createSampleState();
+    setState(() => sample);
+    setSettingsInstanceKey((prev) => prev + 1);
+    setPlannerInstanceKey((prev) => prev + 1);
+    setActive("Dashboard");
+    showNotice("Sample data loaded into browser local storage.");
+  };
+
+  const handleSkipOnboarding = () => {
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        name: prev.profile.name || "Friend",
+        setupCompleted: true,
+      },
+    }));
+  };
+
+  if (isClient && !state.profile.setupCompleted) {
+    return (
+      <OnboardingSetup
+        dark={state.dark}
+        onComplete={handleCompleteOnboarding}
+        onLoadSample={handleLoadSample}
+        onSkip={handleSkipOnboarding}
+      />
+    );
+  }
+
+  const income = state.transactions
+    .filter((item) => item.kind === "income")
+    .reduce((sum, item) => sum + item.amount, 0);
+  const expenses = state.transactions
+    .filter((item) => item.kind === "expense")
+    .reduce((sum, item) => sum + item.amount, 0);
+  const balance = state.profile.startingBalance + income - expenses;
+  const safeToSave = Math.max(balance - state.profile.safetyBuffer, 0);
+
+  const displayName = state.profile.name.trim() || "Friend";
+  const normalizedAllowance = normalizeAllowance(
+    state.profile.allowanceAmount,
+    state.profile.allowanceFrequency
+  );
+
+  const todayDisplay = isClient
+    ? new Date().toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "Local Workspace";
+
+  const handleAddTransaction = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const title = String(data.get("title") || "").trim();
+    const amount = Number(data.get("amount"));
+    const kind = data.get("kind") === "income" ? "income" : "expense";
+    const category = String(data.get("category") || "Other");
+    const occurredOn = String(data.get("occurredOn") || todayIsoDate());
+
+    if (!title || !Number.isFinite(amount) || amount <= 0) return;
+
+    const newTx: Transaction = {
+      id: createId("tx"),
+      title,
+      category,
+      amount,
+      kind,
+      occurredOn,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      transactions: [newTx, ...prev.transactions],
+    }));
+    form.reset();
+    showNotice("Transaction saved to browser storage.");
+  };
+
+  const handleLogAllowance = () => {
+    if (state.profile.allowanceAmount <= 0) return;
+    const freqLabel =
+      state.profile.allowanceFrequency.charAt(0).toUpperCase() +
+      state.profile.allowanceFrequency.slice(1);
+    const newTx: Transaction = {
+      id: createId("tx"),
+      title: `${freqLabel} allowance`,
+      category: "Allowance",
+      amount: state.profile.allowanceAmount,
+      kind: "income",
+      occurredOn: todayIsoDate(),
+    };
+    setState((prev) => ({
+      ...prev,
+      transactions: [newTx, ...prev.transactions],
+    }));
+    showNotice(`Logged ${money(state.profile.allowanceAmount)} allowance.`);
+  };
+
+  const handleDeleteTransaction = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.filter((item) => item.id !== id),
+    }));
+    showNotice("Transaction removed.");
+  };
+
+  const handleAddGoal = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const title = String(data.get("title") || "").trim();
+    const target = Number(data.get("target"));
+    const priority = (String(data.get("priority") || "Normal") as GoalPriority) || "Normal";
+    const due = String(data.get("due") || "").trim() || "No date";
+
+    if (!title || !Number.isFinite(target) || target <= 0) return;
+
+    const newGoal: Goal = {
+      id: createId("goal"),
+      title,
+      saved: 0,
+      target,
+      priority,
+      due,
+      color: PRIORITY_COLOR_MAP[priority] ?? "blue",
+    };
+
+    setState((prev) => ({
+      ...prev,
+      goals: [newGoal, ...prev.goals],
+    }));
+    form.reset();
+    showNotice("Savings goal created.");
+  };
+
+  const handleContributeGoal = (goalId: string, delta: number) => {
+    setState((prev) => ({
+      ...prev,
+      goals: prev.goals.map((goal) =>
+        goal.id === goalId
+          ? { ...goal, saved: Math.min(goal.target, goal.saved + delta) }
+          : goal
+      ),
+    }));
+    showNotice(`Added ${money(delta)} toward your goal.`);
+  };
+
+  const handleDeleteGoal = (goalId: string) => {
+    setState((prev) => ({
+      ...prev,
+      goals: prev.goals.filter((goal) => goal.id !== goalId),
+    }));
+    showNotice("Goal removed.");
+  };
+
+  const handleSaveToWishlist = (item: WishlistItem) => {
+    setState((prev) => ({
+      ...prev,
+      wishlist: [item, ...prev.wishlist],
+    }));
+    setActive("Wishlist");
+    showNotice("Saved product & predictive plan to your wishlist.");
+  };
+
+  const handleCreateGoalFromPlanner = (goal: Goal) => {
+    setState((prev) => ({
+      ...prev,
+      goals: [goal, ...prev.goals],
+    }));
+    setActive("Goals");
+    showNotice("Savings goal created from your purchase plan.");
+  };
+
+  const handlePromoteWishlistToGoal = (item: WishlistItem) => {
+    const newGoal: Goal = {
+      id: createId("goal"),
+      title: item.title,
+      saved: Math.min(item.price, item.saved),
+      target: item.price,
+      priority: "Normal",
+      due: item.estimatedDate || "No date",
+      color: "orange",
+      sourceUrl: item.sourceUrl,
+    };
+    setState((prev) => ({
+      ...prev,
+      goals: [newGoal, ...prev.goals],
+    }));
+    setActive("Goals");
+    showNotice(`Promoted "${item.title}" to Savings Goals.`);
+  };
+
+  const handleReplanWishlistItem = (item: WishlistItem) => {
+    setPlannerDraft({
+      url: item.sourceUrl || `https://${item.store.toLowerCase()}.ph`,
+      title: item.title,
+      price: item.price,
+      store: item.store,
+      category: item.category,
+    });
+    setPlannerInstanceKey((prev) => prev + 1);
+    setActive("Plan a Purchase");
+  };
+
+  const handleRemoveWishlistItem = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      wishlist: prev.wishlist.filter((item) => item.id !== id),
+    }));
+    showNotice("Removed from wishlist.");
+  };
+
+  const handleSaveAllowanceFromPlanner = (amount: number, frequency: AllowanceFrequency) => {
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        allowanceAmount: amount,
+        allowanceFrequency: frequency,
+        setupCompleted: true,
+      },
+    }));
+    setSettingsInstanceKey((prev) => prev + 1);
+    showNotice(`Allowance updated to ${money(amount)} / ${frequency}.`);
+  };
+
+  const handleResetAll = () => {
+    setState(() => DEFAULT_STATE);
+    setGeminiKey("");
+    setSettingsInstanceKey((prev) => prev + 1);
+    setPlannerInstanceKey((prev) => prev + 1);
+    setActive("Dashboard");
+    showNotice("All local data cleared.");
+  };
+
+  return (
+    <main className={state.dark ? "app-shell dark-mode" : "app-shell"}>
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">+</span>
+          <span>
+            save<span>more</span>
+          </span>
+        </div>
+        <div className="sidebar-label">Local browser space</div>
+
+        <nav className="nav-list" aria-label="Primary navigation">
+          {NAV_ITEMS.map(({ view, icon }) => (
+            <button
+              type="button"
+              key={view}
+              className={active === view ? "nav-item active" : "nav-item"}
+              onClick={() => navigate(view)}
+            >
+              <span className="nav-icon">{icon}</span>
+              {view}
+            </button>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          className={active === "Settings" ? "nav-item settings active" : "nav-item settings"}
+          onClick={() => navigate("Settings")}
+        >
+          <span className="nav-icon">⚙</span>Settings
+        </button>
+
+        <div className="sidebar-foot">
+          <div className="avatar">{displayName.slice(0, 2).toUpperCase()}</div>
+          <div>
+            <strong>{displayName}</strong>
+            <small>
+              {state.profile.allowanceAmount > 0
+                ? `${money(state.profile.allowanceAmount)} / ${state.profile.allowanceFrequency}`
+                : "Browser localStorage"}
+            </small>
+          </div>
+        </div>
+      </aside>
+
+      <section className="content">
+        <header className="topbar">
+          <div className="crumb">
+            {active} <span>/</span> {todayDisplay}
+          </div>
+          <div className="top-actions">
+            <button
+              type="button"
+              className="small-action top-plan-btn"
+              onClick={() => navigate("Plan a Purchase")}
+            >
+              ✦ Plan a purchase
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Toggle theme"
+              onClick={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
+            >
+              {state.dark ? "☼" : "☾"}
+            </button>
+          </div>
+        </header>
+
+        {notice && (
+          <div className="toast" role="status">
+            {notice}
+          </div>
+        )}
+
+        {active === "Dashboard" && (
+          <DashboardView
+            name={displayName}
+            balance={balance}
+            startingBalance={state.profile.startingBalance}
+            income={income}
+            expenses={expenses}
+            safetyBuffer={state.profile.safetyBuffer}
+            safeToSave={safeToSave}
+            allowanceAmount={state.profile.allowanceAmount}
+            allowanceFrequency={state.profile.allowanceFrequency}
+            normalizedAllowance={normalizedAllowance}
+            goals={state.goals}
+            transactions={state.transactions}
+            onNavigate={navigate}
+          />
+        )}
+
+        {active === "Transactions" && (
+          <TransactionsView
+            transactions={state.transactions}
+            filter={txFilter}
+            setFilter={setTxFilter}
+            allowanceAmount={state.profile.allowanceAmount}
+            allowanceFrequency={state.profile.allowanceFrequency}
+            onAdd={handleAddTransaction}
+            onLogAllowance={handleLogAllowance}
+            onDelete={handleDeleteTransaction}
+          />
+        )}
+
+        {active === "Goals" && (
+          <GoalsView
+            goals={state.goals}
+            onAdd={handleAddGoal}
+            onContribute={handleContributeGoal}
+            onDelete={handleDeleteGoal}
+          />
+        )}
+
+        {active === "Wishlist" && (
+          <WishlistView
+            wishlist={state.wishlist}
+            onPlan={() => navigate("Plan a Purchase")}
+            onPromote={handlePromoteWishlistToGoal}
+            onReplan={handleReplanWishlistItem}
+            onRemove={handleRemoveWishlistItem}
+          />
+        )}
+
+        {active === "Insights" && (
+          <InsightsView
+            profile={state.profile}
+            transactions={state.transactions}
+            goals={state.goals}
+            safeToSave={safeToSave}
+            onNavigateTransactions={() => navigate("Transactions")}
+          />
+        )}
+
+        {active === "Plan a Purchase" && (
+          <PurchasePlanner
+            key={plannerInstanceKey}
+            profile={state.profile}
+            balance={balance}
+            safeToSave={safeToSave}
+            transactions={state.transactions}
+            goals={state.goals}
+            geminiKey={geminiKey}
+            initialDraft={plannerDraft}
+            onSaveAllowance={handleSaveAllowanceFromPlanner}
+            onSaveToWishlist={handleSaveToWishlist}
+            onCreateGoal={handleCreateGoalFromPlanner}
+            onOpenSettings={() => navigate("Settings")}
+          />
+        )}
+
+        {active === "Settings" && (
+          <SettingsView
+            key={settingsInstanceKey}
+            state={state}
+            geminiKey={geminiKey}
+            onToggleDark={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
+            onSaveProfile={(profile) => setState((prev) => ({ ...prev, profile }))}
+            onSaveGeminiKey={setGeminiKey}
+            onLoadSample={handleLoadSample}
+            onImportState={(nextState: AppState) => {
+              setState(() => nextState);
+              setSettingsInstanceKey((prev) => prev + 1);
+            }}
+            onResetAll={handleResetAll}
+            onNotify={showNotice}
+          />
+        )}
+      </section>
+    </main>
+  );
 }
 
-function Auth({ mode, setMode, onSubmit, error, notice }: { mode: "login" | "register"; setMode: (mode: "login" | "register") => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; error: string; notice: string }) { return <main className="auth-shell"><div className="auth-card panel"><div className="brand"><span className="brand-mark">ï¼‹</span><span>save<span>more</span></span></div><p className="eyebrow">A PRIVATE PLACE FOR YOUR PLANS</p><h1>{mode === "login" ? "Welcome back" : "Create your account"}</h1><p className="intro-copy">{mode === "login" ? "Your money, in focus." : "Start with an empty account and make it yours."}</p><form onSubmit={onSubmit}>{mode === "register" && <label>Name<input name="name" required autoComplete="name" /></label>}<label>Email<input name="email" type="email" required autoComplete="email" /></label><label>Password<input name="password" type="password" minLength={8} required autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>{mode === "register" && <label>Confirm Password<input name="confirmPassword" type="password" minLength={8} required autoComplete="new-password" /></label>}<button className="primary-action" type="submit">{mode === "login" ? "Log in" : "Create account"} â†—</button></form>{error && <p className="form-error">{error}</p>}{notice && <p className="form-success">{notice}</p>}<button className="text-button auth-switch" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "New here? Create an account" : "Already have an account? Log in"}</button></div></main>; }
-function Header({ eyebrow, title, copy, action }: { eyebrow: string; title: string; copy: string; action?: React.ReactNode }) { return <div className="page-intro"><div><p className="eyebrow">{eyebrow}</p><h1>{title}<span>.</span></h1><p className="intro-copy">{copy}</p></div>{action}</div>; }
-function Dashboard({ name, balance, income, expenses, safeToSave, goals, onNavigate }: { name: string; balance: number; income: number; expenses: number; safeToSave: number; goals: Goal[]; onNavigate: (view: string) => void }) { return <><Header eyebrow="YOUR PRIVATE MONEY SPACE" title={`Welcome, ${name}`} copy="Nothing is pre-filled. Add your own numbers when you are ready." action={<button className="primary-action" onClick={() => onNavigate("Transactions")}><span>ï¼‹</span> Add transaction</button>} /><section className="overview-grid"><div className="balance-card panel"><span className="eyebrow">CURRENT BALANCE</span><div className="big-number">{money(balance)}<span>.00</span></div><div className="balance-breakdown"><div><small>Total received</small><strong>{money(income)}</strong></div><div><small>Total expenses</small><strong className="coral">âˆ’ {money(expenses)}</strong></div></div></div><div className="save-card panel"><span className="eyebrow">SAFE TO SAVE</span><div className="save-amount">{money(safeToSave)}</div><p>Based on your recorded balance and safety buffer.</p></div><div className="mini-stats panel"><div><small>Active goals</small><strong>{goals.length}</strong></div><div><small>Saved toward goals</small><strong>{money(goals.reduce((sum, goal) => sum + Number(goal.saved_amount), 0))}</strong></div></div></section><div className="empty-state panel"><p className="eyebrow">YOUR NEXT STEP</p><h2>{income || expenses || goals.length ? "Keep your plan moving." : "Your account is ready."}</h2><p>{income || expenses || goals.length ? "Your numbers will update here as you add income, expenses, and goals." : "Start tracking your money by adding your first income or expense."}</p><button className="primary-action" onClick={() => onNavigate(goals.length ? "Goals" : "Transactions")}>{goals.length ? "View goals" : "Add your first transaction"} â†—</button></div></>; }
-function Transactions({ transactions, onAdd }: { transactions: Transaction[]; onAdd: (event: FormEvent<HTMLFormElement>) => void }) { return <><Header eyebrow="MONEY IN, MONEY OUT" title="Transactions" copy="Only transactions you add are shown here." /><div className="view-grid"><section className="panel table-panel"><h2>{transactions.length ? "Your recent transactions" : "No transactions yet"}</h2>{transactions.length ? transactions.map((item) => <div className="activity-row" key={item.id}><div><strong>{item.title}</strong><small>{item.category} Â· {item.occurred_on}</small></div><b className={item.kind === "income" ? "positive-text" : ""}>{item.kind === "income" ? "+" : "âˆ’"} {money(Number(item.amount))}</b></div>) : <p className="muted-copy">Start tracking your money by adding your first income or expense.</p>}</section><FormCard title="Add transaction" onSubmit={onAdd}><label>Description<input name="title" required /></label><label>Amount<input name="amount" type="number" min="1" required /></label><label>Type<select name="kind"><option value="income">Money received</option><option value="expense">Expense</option></select></label><label>Category<select name="category">{categories.map((item) => <option key={item}>{item}</option>)}</select></label><button className="primary-action" type="submit">Save transaction â†—</button></FormCard></div></>; }
-function Goals({ goals, onAdd, onContribute }: { goals: Goal[]; onAdd: (event: FormEvent<HTMLFormElement>) => void; onContribute: (goal: Goal) => void }) { return <><Header eyebrow="YOUR PRIORITIES" title="Savings goals" copy="Nothing is shared. Every goal belongs to your account." /><div className="view-grid"><section className="goal-cards">{goals.length ? goals.map((goal) => <div className="goal-card panel" key={goal.id}><span className="goal-chip">{goal.priority}</span><h2>{goal.title}</h2><div className="goal-card-total"><strong>{money(Number(goal.saved_amount))}</strong><span>of {money(Number(goal.target_amount))}</span></div><div className="goal-meter"><i style={{ width: `${Math.min(100, Math.round(Number(goal.saved_amount) / Number(goal.target_amount) * 100))}%` }} /></div><button className="small-action" onClick={() => onContribute(goal)}>ï¼‹ Add â‚±500</button></div>) : <div className="empty-state panel"><h2>Nothing you&apos;re saving for yet.</h2><p>Create a goal to give your next peso a direction.</p></div>}</section><FormCard title="Create a goal" onSubmit={onAdd}><label>Goal name<input name="title" required /></label><label>Target amount<input name="target" type="number" min="1" required /></label><label>Priority<select name="priority"><option>Normal</option><option>Essential</option><option>High</option><option>Low</option></select></label><button className="primary-action" type="submit">Create goal â†—</button></FormCard></div></>; }
-function FormCard({ title, onSubmit, children }: { title: string; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: React.ReactNode }) { return <form className="form-card panel" onSubmit={onSubmit}><p className="eyebrow">QUICK ENTRY</p><h2>{title}</h2>{children}</form>; }
-function Wishlist({ wishlist, onPlan }: { wishlist: WishlistItem[]; onPlan: () => void }) { return <><Header eyebrow="YOUR FUTURE PURCHASES" title="Wishlist" copy={wishlist.length ? "Your saved products belong only to your account." : "Your wishlist is empty."} action={<button className="primary-action" onClick={onPlan}>Add product ↗</button>} /><div className="wishlist-grid">{wishlist.map((item) => <div className="wishlist-card panel" key={item.id}><span className="eyebrow">{item.source}</span><h2>{item.title}</h2><strong>{money(Number(item.price))}</strong><small>{item.source_url || "No source link saved."}</small></div>)}{!wishlist.length && <div className="empty-state panel"><h2>Your wishlist is empty.</h2><p>Paste a product link to start planning your next purchase.</p><button className="primary-action" onClick={onPlan}>Add product ↗</button></div>}</div></>; }
-function PurchasePlanner({ url, setUrl, title, setTitle, price, setPrice, onSubmit }: { url: string; setUrl: (value: string) => void; title: string; setTitle: (value: string) => void; price: string; setPrice: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) { return <><Header eyebrow="THE THING YOU WANT" title="Plan a purchase" copy="Save product details to your private wishlist." /><form className="planner-wide panel" onSubmit={onSubmit}><label>Product link<input value={url} onChange={(event) => setUrl(event.target.value)} type="url" placeholder="https://" required /></label><label>Product name<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What do you want?" required /></label><label>Price<input value={price} onChange={(event) => setPrice(event.target.value)} type="number" min="1" required /></label><button className="primary-action" type="submit">Save to wishlist ↗</button></form></>; }
-function EmptyView({ title, text, action, actionText }: { title: string; text: string; action: () => void; actionText: string }) { return <><Header eyebrow="YOUR SPACE" title={title} copy={text} /><div className="empty-state panel"><h2>{text}</h2><p>Only information from your account will appear here.</p><button className="primary-action" onClick={action}>{actionText} â†—</button></div></>; }
+function Header({
+  eyebrow,
+  title,
+  copy,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  copy?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="page-intro">
+      <div>
+        <p className="eyebrow">{eyebrow}</p>
+        <h1>
+          {title}
+          <span>.</span>
+        </h1>
+        {copy && <p className="intro-copy">{copy}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function DashboardView({
+  name,
+  balance,
+  startingBalance,
+  income,
+  expenses,
+  safetyBuffer,
+  safeToSave,
+  allowanceAmount,
+  allowanceFrequency,
+  normalizedAllowance,
+  goals,
+  transactions,
+  onNavigate,
+}: {
+  name: string;
+  balance: number;
+  startingBalance: number;
+  income: number;
+  expenses: number;
+  safetyBuffer: number;
+  safeToSave: number;
+  allowanceAmount: number;
+  allowanceFrequency: AllowanceFrequency;
+  normalizedAllowance: { daily: number; monthly: number; yearly: number };
+  goals: Goal[];
+  transactions: Transaction[];
+  onNavigate: (view: View) => void;
+}) {
+  const safeRatio =
+    balance > 0 ? Math.min(100, Math.max(0, Math.round((safeToSave / balance) * 100))) : 0;
+  const totalSavedInGoals = goals.reduce((sum, goal) => sum + goal.saved, 0);
+
+  return (
+    <>
+      <Header
+        eyebrow="YOUR PRIVATE MONEY SPACE"
+        title={`Welcome, ${name}`}
+        copy="Everything stays in your browser. Paste a Shopee or Lazada link to forecast a purchase plan from your allowance."
+        action={
+          <button
+            type="button"
+            className="primary-action"
+            onClick={() => onNavigate("Plan a Purchase")}
+          >
+            <span>＋</span> Plan a purchase
+          </button>
+        }
+      />
+
+      <section className="overview-grid">
+        <div className="balance-card panel">
+          <div className="card-top">
+            <span className="eyebrow">AVAILABLE BALANCE</span>
+            <span className="live-dot">● Local</span>
+          </div>
+          <div className="big-number">
+            {money(balance)}
+            <span>.00</span>
+          </div>
+          <div className="balance-note">
+            Starting {money(startingBalance)} + recorded net cash flow
+          </div>
+          <div className="balance-breakdown">
+            <div>
+              <small>Money received</small>
+              <strong>{money(income)}</strong>
+            </div>
+            <div>
+              <small>Expenses</small>
+              <strong className="coral">− {money(expenses)}</strong>
+            </div>
+            <div>
+              <small>Safety buffer</small>
+              <strong>{money(safetyBuffer)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="save-card panel">
+          <div className="card-top">
+            <span className="eyebrow">SAFE TO SAVE</span>
+            <span className="spark">✦</span>
+          </div>
+          <div className="save-amount">{money(safeToSave)}</div>
+          <p>After guarding your {money(safetyBuffer)} safety buffer, this is your flexible room.</p>
+          <div className="meter">
+            <span style={{ width: `${safeRatio}%` }} />
+          </div>
+          <div className="meter-label">
+            <span>Buffer {money(safetyBuffer)}</span>
+            <span>Room {money(safeToSave)}</span>
+          </div>
+        </div>
+
+        <div className="mini-stats panel">
+          <div>
+            <span className="stat-icon mint">↙</span>
+            <small>Allowance baseline</small>
+            <strong>
+              {allowanceAmount > 0 ? `${money(allowanceAmount)}` : "Not set"}
+            </strong>
+            <em>
+              {allowanceAmount > 0
+                ? `${allowanceFrequency} · ≈ ${money(normalizedAllowance.monthly)}/mo`
+                : "Set in Settings"}
+            </em>
+          </div>
+          <div>
+            <span className="stat-icon peach">◎</span>
+            <small>Active goals ({goals.length})</small>
+            <strong>{money(totalSavedInGoals)}</strong>
+            <em>Saved toward targets</em>
+          </div>
+        </div>
+      </section>
+
+      <div className="dashboard-columns">
+        <section>
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">KEEPING MOMENTUM</p>
+              <h2>Active goals</h2>
+            </div>
+            <button type="button" className="text-button" onClick={() => onNavigate("Goals")}>
+              View all ↗
+            </button>
+          </div>
+          <div className="goals-list panel">
+            {goals.length > 0 ? (
+              goals.slice(0, 4).map((goal) => {
+                const percent = Math.min(100, Math.round((goal.saved / goal.target) * 100));
+                return (
+                  <div className="goal-row" key={goal.id}>
+                    <div className={`goal-mark ${goal.color}`} />
+                    <div className="goal-details">
+                      <div className="goal-title">
+                        <strong>{goal.title}</strong>
+                        <span>
+                          {goal.priority} · {goal.due}
+                        </span>
+                      </div>
+                      <div className="goal-meter">
+                        <i className={goal.color} style={{ width: `${percent}%` }} />
+                      </div>
+                    </div>
+                    <div className="goal-total">
+                      <strong>
+                        {money(goal.saved)} <small>/ {money(goal.target)}</small>
+                      </strong>
+                      <span>{percent}%</span>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="empty-inline">
+                <p className="muted-copy">No savings goals yet. Create one or plan a purchase.</p>
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={() => onNavigate("Goals")}
+                >
+                  Create a goal ↗
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section>
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">RECENT ACTIVITY</p>
+              <h2>Cash flow</h2>
+            </div>
+          </div>
+          <div className="activity panel">
+            {transactions.length > 0 ? (
+              <>
+                {transactions.slice(0, 4).map((item) => {
+                  const isIncome = item.kind === "income";
+                  return (
+                    <div className="activity-row" key={item.id}>
+                      <span className={isIncome ? "activity-icon positive" : "activity-icon"}>
+                        {isIncome ? "↙" : "↗"}
+                      </span>
+                      <div>
+                        <strong>{item.title}</strong>
+                        <small>
+                          {item.category} · {item.occurredOn}
+                        </small>
+                      </div>
+                      <b className={isIncome ? "positive-text" : ""}>
+                        {isIncome ? "+" : "−"} {money(item.amount)}
+                      </b>
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  className="activity-more"
+                  onClick={() => onNavigate("Transactions")}
+                >
+                  See all transactions <span>→</span>
+                </button>
+              </>
+            ) : (
+              <div className="empty-inline">
+                <p className="muted-copy">No transactions yet. Log income or expenses to track pacing.</p>
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={() => onNavigate("Transactions")}
+                >
+                  Add transaction ↗
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function TransactionsView({
+  transactions,
+  filter,
+  setFilter,
+  allowanceAmount,
+  allowanceFrequency,
+  onAdd,
+  onLogAllowance,
+  onDelete,
+}: {
+  transactions: Transaction[];
+  filter: "all" | "income" | "expense";
+  setFilter: (value: "all" | "income" | "expense") => void;
+  allowanceAmount: number;
+  allowanceFrequency: AllowanceFrequency;
+  onAdd: (event: FormEvent<HTMLFormElement>) => void;
+  onLogAllowance: () => void;
+  onDelete: (id: string) => void;
+}) {
+  const filtered =
+    filter === "all" ? transactions : transactions.filter((item) => item.kind === filter);
+
+  return (
+    <>
+      <Header
+        eyebrow="MONEY IN, MONEY OUT"
+        title="Transactions"
+        copy="Track your allowance, side income, and daily expenses locally."
+        action={
+          allowanceAmount > 0 ? (
+            <button type="button" className="primary-action" onClick={onLogAllowance}>
+              <span>＋</span> Log {allowanceFrequency} allowance ({money(allowanceAmount)})
+            </button>
+          ) : undefined
+        }
+      />
+
+      <div className="view-grid">
+        <section className="panel table-panel">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">LOCAL LEDGER</p>
+              <h2>{filtered.length ? "Recorded entries" : "No matching entries"}</h2>
+            </div>
+            <div className="filter-pills">
+              {(["all", "income", "expense"] as const).map((kind) => (
+                <button
+                  type="button"
+                  key={kind}
+                  className={filter === kind ? "filter-pill active" : "filter-pill"}
+                  onClick={() => setFilter(kind)}
+                >
+                  {kind === "all" ? "All" : kind === "income" ? "Income" : "Expenses"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filtered.length > 0 ? (
+            filtered.map((item) => {
+              const isIncome = item.kind === "income";
+              return (
+                <div className="activity-row" key={item.id}>
+                  <span className={isIncome ? "activity-icon positive" : "activity-icon"}>
+                    {isIncome ? "↙" : "↗"}
+                  </span>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <small>
+                      {item.category} · {item.occurredOn}
+                    </small>
+                  </div>
+                  <b className={isIncome ? "positive-text" : ""}>
+                    {isIncome ? "+" : "−"} {money(item.amount)}
+                  </b>
+                  <button
+                    type="button"
+                    className="delete-icon"
+                    aria-label={`Remove ${item.title}`}
+                    onClick={() => onDelete(item.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })
+          ) : (
+            <p className="muted-copy">
+              Start tracking your cash flow by recording an allowance, income, or expense.
+            </p>
+          )}
+        </section>
+
+        <form className="form-card panel" onSubmit={onAdd}>
+          <p className="eyebrow">QUICK ENTRY</p>
+          <h2>Add transaction</h2>
+          <label>
+            Description
+            <input name="title" placeholder="e.g. Lunch, Commute, Allowance" required />
+          </label>
+          <label>
+            Amount (₱)
+            <input name="amount" type="number" min="1" step="any" placeholder="0" required />
+          </label>
+          <label>
+            Type
+            <select name="kind" defaultValue="expense">
+              <option value="expense">Expense</option>
+              <option value="income">Money received</option>
+            </select>
+          </label>
+          <label>
+            Category
+            <select name="category" defaultValue="Food">
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Date
+            <input name="occurredOn" type="date" defaultValue={todayIsoDate()} required />
+          </label>
+          <button className="primary-action" type="submit">
+            Save transaction ↗
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+function GoalsView({
+  goals,
+  onAdd,
+  onContribute,
+  onDelete,
+}: {
+  goals: Goal[];
+  onAdd: (event: FormEvent<HTMLFormElement>) => void;
+  onContribute: (id: string, delta: number) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <>
+      <Header
+        eyebrow="YOUR PRIORITIES"
+        title="Savings goals"
+        copy="Give every peso a clear destination, essentials first."
+      />
+
+      <div className="view-grid">
+        <section className="goal-cards">
+          {goals.length > 0 ? (
+            goals.map((goal) => {
+              const percent = Math.min(100, Math.round((goal.saved / goal.target) * 100));
+              return (
+                <div className="goal-card panel" key={goal.id}>
+                  <div className="card-top">
+                    <span className={`goal-chip ${goal.color}`}>{goal.priority}</span>
+                    <div className="goal-card-top-right">
+                      <span className="eyebrow">{goal.due}</span>
+                      <button
+                        type="button"
+                        className="delete-icon"
+                        aria-label={`Delete ${goal.title}`}
+                        onClick={() => onDelete(goal.id)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                  <h2>{goal.title}</h2>
+                  <div className="goal-card-total">
+                    <strong>{money(goal.saved)}</strong>
+                    <span>
+                      of {money(goal.target)} ({percent}%)
+                    </span>
+                  </div>
+                  <div className="goal-meter">
+                    <i className={goal.color} style={{ width: `${percent}%` }} />
+                  </div>
+                  <div className="goal-actions-row">
+                    <button
+                      type="button"
+                      className="small-action"
+                      onClick={() => onContribute(goal.id, 100)}
+                    >
+                      ＋ ₱100
+                    </button>
+                    <button
+                      type="button"
+                      className="small-action"
+                      onClick={() => onContribute(goal.id, 500)}
+                    >
+                      ＋ ₱500
+                    </button>
+                    {goal.sourceUrl && (
+                      <a
+                        href={goal.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-button"
+                      >
+                        View product ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="empty-state panel">
+              <h2>Nothing you&apos;re saving for yet.</h2>
+              <p>Create a savings goal on the right, or promote a planned purchase from Wishlist.</p>
+            </div>
+          )}
+        </section>
+
+        <form className="form-card panel" onSubmit={onAdd}>
+          <p className="eyebrow">QUICK ENTRY</p>
+          <h2>Create a goal</h2>
+          <label>
+            Goal name
+            <input name="title" placeholder="e.g. Emergency fund, New laptop" required />
+          </label>
+          <label>
+            Target amount (₱)
+            <input name="target" type="number" min="1" step="any" placeholder="0" required />
+          </label>
+          <label>
+            Priority
+            <select name="priority" defaultValue="Normal">
+              <option value="Essential">Essential</option>
+              <option value="High">High</option>
+              <option value="Normal">Normal</option>
+              <option value="Low">Low</option>
+            </select>
+          </label>
+          <label>
+            Target date (optional)
+            <input name="due" placeholder="e.g. Dec 2026" />
+          </label>
+          <button className="primary-action" type="submit">
+            Create goal ↗
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+function WishlistView({
+  wishlist,
+  onPlan,
+  onPromote,
+  onReplan,
+  onRemove,
+}: {
+  wishlist: WishlistItem[];
+  onPlan: () => void;
+  onPromote: (item: WishlistItem) => void;
+  onReplan: (item: WishlistItem) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <>
+      <Header
+        eyebrow="PLANNED PURCHASES"
+        title="Wishlist"
+        copy="Keep Shopee, Lazada, and online finds visible with their predicted saving paths."
+        action={
+          <button type="button" className="primary-action" onClick={onPlan}>
+            <span>＋</span> Plan a purchase
+          </button>
+        }
+      />
+
+      <div className="wishlist-grid">
+        {wishlist.map((item) => {
+          const pct = Math.min(100, Math.round((item.saved / item.price) * 100));
+          return (
+            <div className="wishlist-card panel" key={item.id}>
+              <div className="card-top">
+                <span className="eyebrow">
+                  {item.store}
+                  {item.category ? ` · ${item.category}` : ""}
+                </span>
+                <button
+                  type="button"
+                  className="delete-icon"
+                  aria-label={`Remove ${item.title}`}
+                  onClick={() => onRemove(item.id)}
+                >
+                  ×
+                </button>
+              </div>
+              <h2>{item.title}</h2>
+              <strong>{money(item.price)}</strong>
+
+              {item.chosenPlanName && item.recommendedPerPeriod && item.period && (
+                <div className="wishlist-plan-pill">
+                  {item.chosenPlanName} plan · {money(item.recommendedPerPeriod)}/{item.period}
+                  {item.estimatedDate ? ` · Ready ${item.estimatedDate}` : ""}
+                </div>
+              )}
+
+              <div className="wishlist-progress">
+                <span>{money(item.saved)} saved</span>
+                <span>{pct}%</span>
+              </div>
+              <div className="goal-meter">
+                <i className="orange" style={{ width: `${pct}%` }} />
+              </div>
+
+              {item.sourceUrl && (
+                <small>
+                  <a
+                    href={item.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-link"
+                  >
+                    {item.sourceUrl}
+                  </a>
+                </small>
+              )}
+
+              <div className="wishlist-card-actions">
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={() => onPromote(item)}
+                >
+                  + Make Goal
+                </button>
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={() => onReplan(item)}
+                >
+                  Re-plan
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        <button type="button" className="empty-add panel" onClick={onPlan}>
+          ＋<strong>Plan another purchase</strong>
+          <span>Paste a Shopee, Lazada, or Amazon link</span>
+        </button>
+      </div>
+    </>
+  );
+}
