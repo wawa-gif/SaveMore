@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { PixelIcon } from "@/components/PixelIcons";
 import { fetchGeminiProductAdvice } from "@/lib/geminiAi";
 import { parseProductUrl } from "@/lib/productParser";
 import {
@@ -255,7 +256,9 @@ export function PurchasePlanner({
 
         <div className="planner-inputs-row">
           <div className="url-input">
-            <span>⌕</span>
+            <span>
+              <PixelIcon name="search" size={16} />
+            </span>
             <input
               value={urlInput}
               onChange={(event) => setUrlInput(event.target.value)}
@@ -541,7 +544,7 @@ export function PurchasePlanner({
 
           <div className={`affordability verdict-${analysis.verdict}`}>
             <span className="affordability-mark">
-              {analysis.verdict === "buy_now" ? "✓" : "!"}
+              <PixelIcon name={analysis.verdict === "buy_now" ? "check" : "alert"} size={15} />
             </span>
             <p>
               <strong>{analysis.verdictTitle}</strong> {analysis.verdictDetail}
@@ -618,7 +621,9 @@ export function PurchasePlanner({
 
             <div className="panel predictive-card ai-card">
               <div className="ai-card-head">
-                <p className="eyebrow">✦ GEMINI AI ADVISOR</p>
+                <p className="eyebrow ai-title-with-icon">
+                  <PixelIcon name="sparkle" size={12} /> GEMINI AI ADVISOR
+                </p>
                 {!geminiKey && (
                   <button type="button" className="text-button" onClick={onOpenSettings}>
                     Add Gemini key ↗

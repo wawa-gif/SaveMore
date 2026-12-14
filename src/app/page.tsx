@@ -3,6 +3,12 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { InsightsView } from "@/components/InsightsView";
 import { OnboardingSetup } from "@/components/OnboardingSetup";
+import {
+  CafeAwningBar,
+  PixelCoffeeMug,
+  PixelIcon,
+  type PixelIconName,
+} from "@/components/PixelIcons";
 import { PlannerDraft, PurchasePlanner } from "@/components/PurchasePlanner";
 import { SettingsView } from "@/components/SettingsView";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
@@ -25,13 +31,13 @@ import type {
 } from "@/lib/types";
 import { CATEGORIES, createId, money, todayIsoDate } from "@/lib/types";
 
-const NAV_ITEMS: Array<{ view: View; icon: string }> = [
-  { view: "Dashboard", icon: "◒" },
-  { view: "Transactions", icon: "↗" },
-  { view: "Goals", icon: "◎" },
-  { view: "Wishlist", icon: "♡" },
-  { view: "Insights", icon: "◌" },
-  { view: "Plan a Purchase", icon: "✦" },
+const NAV_ITEMS: Array<{ view: View; icon: PixelIconName }> = [
+  { view: "Dashboard", icon: "dashboard" },
+  { view: "Transactions", icon: "transactions" },
+  { view: "Goals", icon: "goals" },
+  { view: "Wishlist", icon: "wishlist" },
+  { view: "Insights", icon: "insights" },
+  { view: "Plan a Purchase", icon: "planner" },
 ];
 
 const PRIORITY_COLOR_MAP: Record<GoalPriority, GoalColor> = {
@@ -322,45 +328,56 @@ export default function Home() {
   return (
     <main className={state.dark ? "app-shell dark-mode" : "app-shell"}>
       <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">+</span>
-          <span>
-            save<span>more</span>
-          </span>
-        </div>
-        <div className="sidebar-label">Local browser space</div>
+        <CafeAwningBar />
+        <div className="sidebar-inner">
+          <div className="brand">
+            <PixelCoffeeMug steaming size={28} />
+            <div>
+              <span className="brand-text">
+                save<span>more</span>
+              </span>
+              <span className="brand-sub">RETRO CAFÉ</span>
+            </div>
+          </div>
+          <div className="sidebar-label">CAFÉ LEDGER</div>
 
-        <nav className="nav-list" aria-label="Primary navigation">
-          {NAV_ITEMS.map(({ view, icon }) => (
-            <button
-              type="button"
-              key={view}
-              className={active === view ? "nav-item active" : "nav-item"}
-              onClick={() => navigate(view)}
-            >
-              <span className="nav-icon">{icon}</span>
-              {view}
-            </button>
-          ))}
-        </nav>
+          <nav className="nav-list" aria-label="Primary navigation">
+            {NAV_ITEMS.map(({ view, icon }) => (
+              <button
+                type="button"
+                key={view}
+                className={active === view ? "nav-item active" : "nav-item"}
+                onClick={() => navigate(view)}
+              >
+                <span className="nav-icon">
+                  <PixelIcon name={icon} size={16} />
+                </span>
+                {view}
+              </button>
+            ))}
+          </nav>
 
-        <button
-          type="button"
-          className={active === "Settings" ? "nav-item settings active" : "nav-item settings"}
-          onClick={() => navigate("Settings")}
-        >
-          <span className="nav-icon">⚙</span>Settings
-        </button>
+          <button
+            type="button"
+            className={active === "Settings" ? "nav-item settings active" : "nav-item settings"}
+            onClick={() => navigate("Settings")}
+          >
+            <span className="nav-icon">
+              <PixelIcon name="settings" size={16} />
+            </span>
+            Settings
+          </button>
 
-        <div className="sidebar-foot">
-          <div className="avatar">{displayName.slice(0, 2).toUpperCase()}</div>
-          <div>
-            <strong>{displayName}</strong>
-            <small>
-              {state.profile.allowanceAmount > 0
-                ? `${money(state.profile.allowanceAmount)} / ${state.profile.allowanceFrequency}`
-                : "Browser localStorage"}
-            </small>
+          <div className="sidebar-foot">
+            <div className="avatar">{displayName.slice(0, 2).toUpperCase()}</div>
+            <div>
+              <strong>{displayName}</strong>
+              <small>
+                {state.profile.allowanceAmount > 0
+                  ? `${money(state.profile.allowanceAmount)} / ${state.profile.allowanceFrequency}`
+                  : "Browser localStorage"}
+              </small>
+            </div>
           </div>
         </div>
       </aside>
@@ -376,15 +393,24 @@ export default function Home() {
               className="small-action top-plan-btn"
               onClick={() => navigate("Plan a Purchase")}
             >
-              ✦ Plan a purchase
+              <PixelIcon name="planner" size={14} /> Plan a purchase
+            </button>
+            <button
+              type="button"
+              className="icon-button mobile-settings-btn"
+              aria-label="Open Settings"
+              onClick={() => navigate("Settings")}
+            >
+              <PixelIcon name="settings" size={16} />
             </button>
             <button
               type="button"
               className="icon-button"
-              aria-label="Toggle theme"
+              aria-label={state.dark ? "Switch to Morning Roast light mode" : "Switch to Midnight Café dark mode"}
+              title={state.dark ? "Morning Roast (Light)" : "Midnight Café (Dark)"}
               onClick={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
             >
-              {state.dark ? "☼" : "☾"}
+              <PixelIcon name={state.dark ? "sun" : "moon"} size={16} />
             </button>
           </div>
         </header>
@@ -602,7 +628,9 @@ function DashboardView({
         <div className="save-card panel">
           <div className="card-top">
             <span className="eyebrow">SAFE TO SAVE</span>
-            <span className="spark">✦</span>
+            <span className="spark">
+              <PixelIcon name="sparkle" size={14} />
+            </span>
           </div>
           <div className="save-amount">{money(safeToSave)}</div>
           <p>After guarding your {money(safetyBuffer)} safety buffer, this is your flexible room.</p>
@@ -617,7 +645,9 @@ function DashboardView({
 
         <div className="mini-stats panel">
           <div>
-            <span className="stat-icon mint">↙</span>
+            <span className="stat-icon mint">
+              <PixelIcon name="coin" size={14} />
+            </span>
             <small>Allowance baseline</small>
             <strong>
               {allowanceAmount > 0 ? `${money(allowanceAmount)}` : "Not set"}
@@ -629,7 +659,9 @@ function DashboardView({
             </em>
           </div>
           <div>
-            <span className="stat-icon peach">◎</span>
+            <span className="stat-icon peach">
+              <PixelIcon name="jar" size={14} />
+            </span>
             <small>Active goals ({goals.length})</small>
             <strong>{money(totalSavedInGoals)}</strong>
             <em>Saved toward targets</em>
@@ -705,7 +737,7 @@ function DashboardView({
                   return (
                     <div className="activity-row" key={item.id}>
                       <span className={isIncome ? "activity-icon positive" : "activity-icon"}>
-                        {isIncome ? "↙" : "↗"}
+                        <PixelIcon name={isIncome ? "arrow-in" : "arrow-out"} size={14} />
                       </span>
                       <div>
                         <strong>{item.title}</strong>
@@ -810,7 +842,7 @@ function TransactionsView({
               return (
                 <div className="activity-row" key={item.id}>
                   <span className={isIncome ? "activity-icon positive" : "activity-icon"}>
-                    {isIncome ? "↙" : "↗"}
+                    <PixelIcon name={isIncome ? "arrow-in" : "arrow-out"} size={14} />
                   </span>
                   <div>
                     <strong>{item.title}</strong>

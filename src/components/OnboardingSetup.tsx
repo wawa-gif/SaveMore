@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { CafeAwningBar, PixelCoffeeMug } from "@/components/PixelIcons";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import type { AllowanceFrequency, UserProfile } from "@/lib/types";
 import { money } from "@/lib/types";
@@ -42,18 +43,23 @@ export function OnboardingSetup({
   return (
     <main className={dark ? "auth-shell dark-mode" : "auth-shell"}>
       <div className="auth-card onboarding-card panel">
-        <div className="brand">
-          <span className="brand-mark">+</span>
-          <span>
-            save<span>more</span>
-          </span>
-        </div>
-        <p className="eyebrow">LOCAL BROWSER WORKSPACE · NO ACCOUNT NEEDED</p>
-        <h1>Set up your allowance</h1>
-        <p className="intro-copy">
-          Your numbers stay privately in this browser. Tell SaveMore your allowance rhythm so
-          our predictive planner can build realistic purchase budgets.
-        </p>
+        <CafeAwningBar />
+        <div className="onboarding-body">
+          <div className="brand">
+            <PixelCoffeeMug steaming size={32} />
+            <div>
+              <span className="brand-text">
+                save<span>more</span>
+              </span>
+              <span className="brand-sub">COZY LOCAL CAFÉ</span>
+            </div>
+          </div>
+          <p className="eyebrow">PULL UP A CHAIR · LOCAL BROWSER CAFÉ</p>
+          <h1>Set up your allowance</h1>
+          <p className="intro-copy">
+            Your numbers stay privately in this browser. Tell SaveMore your allowance rhythm so
+            our predictive planner can brew realistic purchase budgets.
+          </p>
 
         <form onSubmit={handleSubmit}>
           <label>
@@ -145,6 +151,7 @@ export function OnboardingSetup({
           <button type="button" className="text-button" onClick={onSkip}>
             Skip for now
           </button>
+        </div>
         </div>
       </div>
     </main>

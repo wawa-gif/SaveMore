@@ -1,5 +1,6 @@
 "use client";
 
+import { PixelIcon } from "@/components/PixelIcons";
 import { analyzeSpending, normalizeAllowance } from "@/lib/predictiveEngine";
 import type { Goal, Transaction, UserProfile } from "@/lib/types";
 import { money } from "@/lib/types";
@@ -50,7 +51,9 @@ export function InsightsView({
 
       <div className="insight-grid">
         <div className="insight panel">
-          <div className="insight-icon">✦</div>
+          <div className="insight-icon">
+            <PixelIcon name="sparkle" size={16} />
+          </div>
           <div>
             <p className="eyebrow">ALLOWANCE BASELINE</p>
             {profile.allowanceAmount > 0 ? (
@@ -71,7 +74,9 @@ export function InsightsView({
         </div>
 
         <div className="insight panel">
-          <div className="insight-icon">↙</div>
+          <div className="insight-icon">
+            <PixelIcon name="coin" size={16} />
+          </div>
           <div>
             <p className="eyebrow">SPENDING PACING</p>
             {spending.hasSpendingHistory ? (
@@ -94,7 +99,9 @@ export function InsightsView({
         </div>
 
         <div className="insight panel">
-          <div className="insight-icon">◎</div>
+          <div className="insight-icon">
+            <PixelIcon name="jar" size={16} />
+          </div>
           <div>
             <p className="eyebrow">TOP CATEGORY &amp; GOALS</p>
             {spending.topDiscretionaryCategory ? (

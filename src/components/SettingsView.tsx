@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState } from "react";
+import { PixelIcon } from "@/components/PixelIcons";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import { sanitizeImportedState } from "@/lib/storage";
 import type { AllowanceFrequency, AppState, UserProfile } from "@/lib/types";
@@ -120,10 +121,11 @@ export function SettingsView({
           <div className="setting-row">
             <div>
               <strong>Appearance</strong>
-              <small>Choose a comfortable reading mode.</small>
+              <small>Switch between Morning Roast (light) and Midnight Café (dark).</small>
             </div>
             <button type="button" className="toggle" onClick={onToggleDark}>
-              {state.dark ? "Dark" : "Light"} <span>{state.dark ? "☼" : "☾"}</span>
+              {state.dark ? "Midnight Café" : "Morning Roast"}
+              <PixelIcon name={state.dark ? "moon" : "sun"} size={15} />
             </button>
           </div>
           <div className="setting-row">
