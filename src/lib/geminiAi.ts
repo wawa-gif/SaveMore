@@ -1,3 +1,4 @@
+import type { BudgetGuardStatus } from "@/lib/budgetGuard";
 import type { AiAdvisorResult, AllowanceFrequency } from "@/lib/types";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 
@@ -133,6 +134,78 @@ export async function fetchGeminiProductAdvice(
     return {
       ok: false,
       error: "Could not reach Gemini API. Check your internet connection or API key.",
+    };
+  }
+}
+
+export async function fetchGeminiBudgetNudge(params: {
+  apiKey: string;
+  status: BudgetGuardStatus;
+  safetyBuffer: number;
+  topCategory: string | null;
+}): Promise<{ ok: true; tip: string } | { ok: false; error: string }> {
+  const key = params.apiKey.trim();
+  if (!key) {
+    return { ok: false, error: "No Gemini API key configured." };
+  }
+
+  const prompt = [
+    "You are SaveMore's cozy pixel café barista AI buddy helping a user in the Philippines (PHP ₱) recover from overspending.",
+    "Reply with ONLY a JSON object: { \"tip\": \"string (1 to 2 warm, practical sentences)\" }.",
+    "",
+    `Warning Type: ${params.status.badge} — ${params.status.title}`,
+    `Today Spent: ₱${Math.round(params.status.todaySpent)} / Daily Budget: ₱${Math.round(params.status.dailyBudget)}`,
+    `Safe Room to Spend: ₱${Math.round(params.status.roomToSpend)} (Safety Buffer: ₱${Math.round(params.safetyBuffer)})`,
+    params.topCategory ? `Top Spending Category: ${params.topCategory}` : "Top Spending Category: None yet",
+  ].join("\n");
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.4,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      return { ok: false, error: `Gemini API returned status ${response.status}.` };
+    }
+
+    const payload = (await response.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+
+    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      return { ok: false, error: "Gemini returned an empty tip." };
+    }
+
+    const cleaned = rawText
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+
+    const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+    const tip = typeof parsed.tip === "string" ? parsed.tip.trim() : "";
+    if (!tip) {
+      return { ok: false, error: "Could not read AI tip." };
+    }
+
+    return { ok: true, tip };
+  } catch {
+    return {
+      ok: false,
+      error: "Could not reach Gemini API right now.",
     };
   }
 }

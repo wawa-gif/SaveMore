@@ -552,7 +552,7 @@ button {
 .content {
   position: relative;
   z-index: 1;
-  padding: 24px 4.2vw 64px;
+  padding: 24px 4.2vw 96px;
   width: 100%;
   max-width: 1460px;
   margin: 0 auto;
@@ -2909,6 +2909,235 @@ h2 span {
     width: 100%;
     min-width: 0;
   }
+
+  .ai-companion-dock {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .ai-speech-bubble {
+    width: min(320px, calc(100vw - 28px));
+  }
+}
+
+/* Corner Pixel AI Companion & Speech Bubble */
+.ai-companion-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.ai-speech-bubble {
+  pointer-events: auto;
+  position: relative;
+  width: min(335px, calc(100vw - 36px));
+  background: var(--card);
+  border: 3px solid var(--border);
+  padding: 14px 16px 15px;
+  box-shadow: 5px 5px 0 var(--shadow), inset 2px 2px 0 var(--bevel-light);
+  animation: bubble-pop 0.22s steps(4);
+}
+
+.ai-speech-bubble::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  bottom: -11px;
+  width: 14px;
+  height: 14px;
+  background: var(--card);
+  border-right: 3px solid var(--border);
+  border-bottom: 3px solid var(--border);
+  transform: rotate(45deg);
+}
+
+.ai-speech-bubble.severity-danger {
+  border-color: var(--coral);
+  box-shadow: 5px 5px 0 var(--shadow), inset 0 4px 0 var(--coral);
+}
+
+.ai-speech-bubble.severity-caution {
+  border-color: var(--amber);
+  box-shadow: 5px 5px 0 var(--shadow), inset 0 4px 0 var(--amber);
+}
+
+.ai-speech-bubble.severity-calm {
+  box-shadow: 5px 5px 0 var(--shadow), inset 0 4px 0 var(--accent);
+}
+
+.ai-bubble-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ai-bubble-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 10px var(--mono);
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  background: var(--mint);
+  color: var(--accent);
+}
+
+.severity-danger .ai-bubble-badge {
+  background: #f5ddd1;
+  color: var(--coral);
+}
+
+.dark-mode .severity-danger .ai-bubble-badge {
+  background: #472822;
+}
+
+.severity-caution .ai-bubble-badge {
+  background: var(--card-warm);
+  color: var(--amber);
+}
+
+.ai-bubble-close {
+  padding: 0 5px;
+  font-size: 16px;
+}
+
+.ai-bubble-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.ai-bubble-msg {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.ai-bubble-metrics {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-top: 2px dashed var(--line);
+  border-bottom: 2px dashed var(--line);
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+.ai-bubble-metrics b {
+  color: var(--ink);
+}
+
+.ai-bubble-nudge {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: var(--mint);
+  border: 2px solid var(--border);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.ai-bubble-nudge.error {
+  background: #f5ddd1;
+  color: var(--coral);
+}
+
+.dark-mode .ai-bubble-nudge.error {
+  background: #472822;
+}
+
+.ai-bubble-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.ai-sprite-btn {
+  pointer-events: auto;
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border: 3px solid var(--border);
+  background: var(--card-warm);
+  display: grid;
+  place-items: center;
+  box-shadow: 4px 4px 0 var(--shadow), inset 2px 2px 0 var(--bevel-light);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.ai-sprite-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--shadow), inset 2px 2px 0 var(--bevel-light);
+}
+
+.ai-sprite-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.ai-sprite-btn.mood-danger {
+  border-color: var(--coral);
+  animation: sprite-hop 1.4s steps(3) infinite;
+}
+
+.ai-sprite-btn.mood-caution {
+  border-color: var(--amber);
+}
+
+.ai-sprite-svg {
+  image-rendering: pixelated;
+}
+
+.ai-alert-dot {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 20px;
+  height: 20px;
+  background: var(--coral);
+  color: #fff9ec;
+  border: 2px solid var(--border);
+  font: 800 11px var(--mono);
+  display: grid;
+  place-items: center;
+  box-shadow: 2px 2px 0 var(--shadow);
+  animation: pixel-blink 1s steps(2) infinite;
+}
+
+@keyframes bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sprite-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2932,7 +3161,10 @@ h2 span {
   .plan-option.selected,
   .toast,
   .auth-card,
-  .eq-bars.active i {
+  .eq-bars.active i,
+  .ai-speech-bubble,
+  .ai-sprite-btn.mood-danger,
+  .ai-alert-dot {
     animation: none !important;
     transition: none !important;
   }

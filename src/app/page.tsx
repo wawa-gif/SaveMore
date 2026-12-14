@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { CafeAiCompanion } from "@/components/CafeAiCompanion";
 import { InsightsView } from "@/components/InsightsView";
 import { OnboardingSetup } from "@/components/OnboardingSetup";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/PixelIcons";
 import { PlannerDraft, PurchasePlanner } from "@/components/PurchasePlanner";
 import { SettingsView } from "@/components/SettingsView";
+import { evaluateBudgetGuard } from "@/lib/budgetGuard";
 import { cafeAudio, getSeasonTrackLabel } from "@/lib/cafeAudio";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import { resolveSeasonTheme } from "@/lib/seasonTheme";
@@ -222,6 +224,12 @@ export default function Home() {
       })
     : "Local Workspace";
 
+  const guardStatus = evaluateBudgetGuard({
+    profile: state.profile,
+    transactions: state.transactions,
+    todayIso: isClient ? todayIsoDate() : "",
+  });
+
   const handleAddTransaction = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -243,12 +251,23 @@ export default function Home() {
       occurredOn,
     };
 
+    const nextTransactions = [newTx, ...state.transactions];
+    const nextGuard = evaluateBudgetGuard({
+      profile: state.profile,
+      transactions: nextTransactions,
+      todayIso: todayIsoDate(),
+    });
+
     setState((prev) => ({
       ...prev,
       transactions: [newTx, ...prev.transactions],
     }));
     form.reset();
-    playSfx("coin");
+    if (newTx.kind === "expense" && nextGuard.hasWarning) {
+      playSfx("error");
+    } else {
+      playSfx("coin");
+    }
     showNotice("Transaction saved to browser storage.");
   };
 
@@ -668,6 +687,17 @@ export default function Home() {
         )}
         </div>
       </section>
+
+      {isClient && (
+        <CafeAiCompanion
+          status={guardStatus}
+          safetyBuffer={state.profile.safetyBuffer}
+          transactions={state.transactions}
+          geminiKey={geminiKey}
+          onPlaySfx={playSfx}
+          onNavigate={navigate}
+        />
+      )}
     </main>
   );
 }
