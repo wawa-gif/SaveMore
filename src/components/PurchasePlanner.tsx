@@ -260,7 +260,7 @@ export function PurchasePlanner({
           </div>
         </div>
 
-        <div className="planner-inputs-row">
+        <div className="planner-inputs-row" data-tour="planner-url">
           <div className="url-input">
             <span>
               <PixelIcon name="search" size={16} />

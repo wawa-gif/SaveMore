@@ -176,6 +176,11 @@ export default function Home() {
     setActive(view);
   };
 
+  const openGuideTour = () => {
+    setActive("Dashboard");
+    setGuideManualOpen(true);
+  };
+
   const handleCompleteOnboarding = (profile: UserProfile, autoLogDailyAllowance: boolean) => {
     playSfx("success");
     setState((prev) => ({
@@ -187,7 +192,7 @@ export default function Home() {
       },
       guideCompleted: false,
     }));
-    setGuideManualOpen(true);
+    openGuideTour();
     setSettingsInstanceKey((prev) => prev + 1);
     showNotice("Allowance profile saved locally.");
   };
@@ -244,7 +249,7 @@ export default function Home() {
       },
       guideCompleted: false,
     }));
-    setGuideManualOpen(true);
+    openGuideTour();
   };
 
   if (isClient && !state.profile.setupCompleted) {
@@ -570,7 +575,7 @@ export default function Home() {
               className="nav-item"
               onClick={() => {
                 playSfx("tap");
-                setGuideManualOpen(true);
+                openGuideTour();
               }}
             >
               <span className="nav-icon">
@@ -610,7 +615,7 @@ export default function Home() {
           <div className="crumb">
             {active} <span>/</span> {todayDisplay}
           </div>
-          <div className="top-actions">
+          <div className="top-actions" data-tour="topbar-controls">
             {state.engagement.currentStreak > 0 && (
               <div
                 className="streak-pill"
@@ -642,7 +647,7 @@ export default function Home() {
               title="Open Quick Guide"
               onClick={() => {
                 playSfx("tap");
-                setGuideManualOpen(true);
+                openGuideTour();
               }}
             >
               <b>?</b>
@@ -795,7 +800,7 @@ export default function Home() {
             onResetAll={handleResetAll}
             onOpenGuide={() => {
               playSfx("tap");
-              setGuideManualOpen(true);
+              openGuideTour();
             }}
             onNotify={showNotice}
             activeSeason={seasonTheme}
@@ -837,7 +842,7 @@ export default function Home() {
       {isGuideOpen && (
         <QuickGuideModal
           onClose={handleCloseGuide}
-          onNavigate={navigate}
+          onSelectView={(view) => setActive(view)}
           onPlaySfx={playSfx}
         />
       )}
@@ -925,7 +930,7 @@ function DashboardView({
         }
       />
 
-      <section className="overview-grid">
+      <section className="overview-grid" data-tour="overview-cards">
         <div className="balance-card panel">
           <div className="card-top">
             <span className="eyebrow">AVAILABLE BALANCE</span>
@@ -1144,7 +1149,7 @@ function TransactionsView({
         title="Transactions"
         copy="Track your allowance, side income, and daily expenses locally."
         action={
-          <div className="tx-actions-bar">
+          <div className="tx-actions-bar" data-tour="tx-autolog">
             <button
               type="button"
               className={autoLogEnabled ? "audio-pill playing" : "audio-pill"}
@@ -1218,7 +1223,7 @@ function TransactionsView({
           )}
         </section>
 
-        <form className="form-card panel" onSubmit={onAdd}>
+        <form className="form-card panel" data-tour="tx-form" onSubmit={onAdd}>
           <p className="eyebrow">QUICK ENTRY</p>
           <h2>Add transaction</h2>
           <label>
@@ -1346,7 +1351,7 @@ function GoalsView({
           )}
         </section>
 
-        <form className="form-card panel" onSubmit={onAdd}>
+        <form className="form-card panel" data-tour="goal-form" onSubmit={onAdd}>
           <p className="eyebrow">QUICK ENTRY</p>
           <h2>Create a goal</h2>
           <label>

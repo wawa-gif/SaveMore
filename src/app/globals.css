@@ -3191,26 +3191,55 @@ h2 span {
   }
 }
 
-/* Quick Guide Modal */
-.guide-backdrop {
+/* Interactive Spotlight Quick Guide Tour */
+.tour-layer {
   position: fixed;
   inset: 0;
   z-index: 100;
-  overflow-y: auto;
-  background: rgba(10, 6, 5, 0.72);
-  display: grid;
-  place-items: center;
-  padding: 20px;
+  pointer-events: none;
 }
 
-.guide-modal {
-  width: min(100%, 560px);
+.tour-fallback-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 6, 5, 0.72);
+  pointer-events: none;
+}
+
+.tour-spotlight-ring {
+  position: fixed;
+  z-index: 101;
+  pointer-events: none;
+  border: 3px solid var(--caramel);
+  box-shadow:
+    0 0 0 9999px rgba(10, 6, 5, 0.72),
+    0 0 0 4px var(--amber);
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+  animation: tour-ring-pulse 1.8s steps(4) infinite;
+}
+
+@keyframes tour-ring-pulse {
+  0%,
+  100% {
+    border-color: var(--caramel);
+  }
+  50% {
+    border-color: var(--amber);
+  }
+}
+
+.tour-tooltip {
+  position: fixed;
+  z-index: 102;
+  pointer-events: auto;
+  width: min(390px, calc(100vw - 24px));
   overflow: hidden;
-  animation: bubble-pop 0.22s steps(4);
+  transition: top 0.2s ease, left 0.2s ease;
+  animation: bubble-pop 0.2s steps(4);
 }
 
 .guide-body {
-  padding: 22px 26px 24px;
+  padding: 18px 20px 20px;
 }
 
 .guide-top-row {
@@ -3222,13 +3251,13 @@ h2 span {
 
 .guide-step-dots {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  margin: 14px 0 20px;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 12px 0 16px;
 }
 
 .guide-dot {
-  height: 9px;
+  height: 8px;
   border: 2px solid var(--border);
   background: var(--paper);
   padding: 0;
@@ -3246,12 +3275,12 @@ h2 span {
 .guide-hero {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
 }
 
 .guide-hero-icon {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border: 2px solid var(--border);
   background: var(--card-warm);
   color: var(--caramel);
@@ -3262,27 +3291,47 @@ h2 span {
 }
 
 .guide-hero h2 {
-  font: 800 24px var(--sans);
+  font: 800 19px var(--sans);
   margin: 0 0 4px;
 }
 
 .guide-subtitle {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
-.guide-tips-list {
-  margin: 18px 0 22px;
-  padding: 14px 16px 14px 30px;
-  background: var(--paper);
+.tour-action-hint {
+  margin: 14px 0 16px;
+  padding: 10px 12px;
+  background: var(--mint);
   border: 2px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.tour-try-badge {
+  background: var(--accent);
+  color: #fff9ec;
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  font: 700 9px var(--mono);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.dark-mode .tour-try-badge {
+  color: #120c09;
+}
+
+.tour-action-hint p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.55;
-  display: grid;
-  gap: 8px;
+  font-weight: 600;
 }
 
 .guide-footer {
@@ -3291,7 +3340,7 @@ h2 span {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 2px dashed var(--line);
 }
 
@@ -3327,7 +3376,8 @@ h2 span {
   .ai-speech-bubble,
   .ai-sprite-btn.mood-danger,
   .ai-alert-dot,
-  .guide-modal {
+  .tour-spotlight-ring,
+  .tour-tooltip {
     animation: none !important;
     transition: none !important;
   }

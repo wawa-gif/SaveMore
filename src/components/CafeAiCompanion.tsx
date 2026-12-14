@@ -258,6 +258,7 @@ export function CafeAiCompanion({
 
       <button
         type="button"
+        data-tour="ai-companion"
         className={`ai-sprite-btn mood-${status.severity}`}
         onClick={handleToggle}
         aria-label={
