@@ -7,12 +7,14 @@ import {
   CafeAmbientMotes,
   CafeAwningBar,
   PixelCoffeeMug,
+  PixelEqualizer,
   PixelIcon,
   SeasonBadgeIcon,
   type PixelIconName,
 } from "@/components/PixelIcons";
 import { PlannerDraft, PurchasePlanner } from "@/components/PurchasePlanner";
 import { SettingsView } from "@/components/SettingsView";
+import { cafeAudio, getSeasonTrackLabel } from "@/lib/cafeAudio";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import { resolveSeasonTheme } from "@/lib/seasonTheme";
 import {
@@ -24,10 +26,12 @@ import {
 import type {
   AllowanceFrequency,
   AppState,
+  AudioSettings,
   Goal,
   GoalColor,
   GoalPriority,
   SeasonPreference,
+  SfxKind,
   Transaction,
   UserProfile,
   View,
@@ -70,6 +74,31 @@ export default function Home() {
   }, [state.dark, seasonTheme.id]);
 
   useEffect(() => {
+    cafeAudio.setSeason(seasonTheme.id);
+    cafeAudio.setMusicVolume(state.audio.musicVolume);
+    cafeAudio.setSfxVolume(state.audio.sfxVolume);
+  }, [seasonTheme.id, state.audio.musicVolume, state.audio.sfxVolume]);
+
+  useEffect(() => {
+    if (!state.audio.musicEnabled) {
+      cafeAudio.stopMusic();
+      return;
+    }
+    if (cafeAudio.isPlaying()) return;
+
+    const resumeOnGesture = () => {
+      void cafeAudio.startMusic(seasonTheme.id, state.audio.musicVolume);
+    };
+
+    window.addEventListener("pointerdown", resumeOnGesture, { once: true });
+    window.addEventListener("keydown", resumeOnGesture, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", resumeOnGesture);
+      window.removeEventListener("keydown", resumeOnGesture);
+    };
+  }, [state.audio.musicEnabled, state.audio.musicVolume, seasonTheme.id]);
+
+  useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => {
       setNotice("");
@@ -77,11 +106,43 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const playSfx = (kind: SfxKind) => {
+    cafeAudio.playSfx(kind, state.audio.sfxEnabled, state.audio.sfxVolume);
+  };
+
+  const handleToggleMusic = () => {
+    const nextEnabled = !state.audio.musicEnabled;
+    if (nextEnabled) {
+      void cafeAudio.startMusic(seasonTheme.id, state.audio.musicVolume);
+      playSfx("toggle");
+      showNotice(`Playing ${getSeasonTrackLabel(seasonTheme.id)}.`);
+    } else {
+      cafeAudio.stopMusic();
+      playSfx("toggle");
+      showNotice("Café music paused.");
+    }
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, musicEnabled: nextEnabled },
+    }));
+  };
+
+  const handleUpdateAudio = (patch: Partial<AudioSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      audio: { ...prev.audio, ...patch },
+    }));
+    if (typeof patch.sfxEnabled === "boolean") {
+      cafeAudio.playSfx("toggle", patch.sfxEnabled, patch.sfxVolume ?? state.audio.sfxVolume);
+    }
+  };
+
   const showNotice = (message: string) => {
     setNotice(message);
   };
 
   const navigate = (view: View) => {
+    playSfx("tap");
     if (view === "Plan a Purchase" && active !== "Plan a Purchase") {
       setPlannerDraft(null);
       setPlannerInstanceKey((prev) => prev + 1);
@@ -90,14 +151,16 @@ export default function Home() {
   };
 
   const handleCompleteOnboarding = (profile: UserProfile) => {
+    playSfx("success");
     setState((prev) => ({ ...prev, profile }));
     setSettingsInstanceKey((prev) => prev + 1);
     showNotice("Allowance profile saved locally.");
   };
 
   const handleLoadSample = () => {
+    playSfx("sparkle");
     const sample = createSampleState();
-    setState(() => sample);
+    setState((prev) => ({ ...sample, audio: prev.audio }));
     setSettingsInstanceKey((prev) => prev + 1);
     setPlannerInstanceKey((prev) => prev + 1);
     setActive("Dashboard");
@@ -105,6 +168,7 @@ export default function Home() {
   };
 
   const handleSkipOnboarding = () => {
+    playSfx("tap");
     setState((prev) => ({
       ...prev,
       profile: {
@@ -120,7 +184,13 @@ export default function Home() {
       <OnboardingSetup
         dark={state.dark}
         seasonTheme={seasonTheme}
-        onToggleDark={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
+        musicEnabled={state.audio.musicEnabled}
+        onToggleDark={() => {
+          playSfx("toggle");
+          setState((prev) => ({ ...prev, dark: !prev.dark }));
+        }}
+        onToggleMusic={handleToggleMusic}
+        onPlaySfx={playSfx}
         onComplete={handleCompleteOnboarding}
         onLoadSample={handleLoadSample}
         onSkip={handleSkipOnboarding}
@@ -178,6 +248,7 @@ export default function Home() {
       transactions: [newTx, ...prev.transactions],
     }));
     form.reset();
+    playSfx("coin");
     showNotice("Transaction saved to browser storage.");
   };
 
@@ -198,6 +269,7 @@ export default function Home() {
       ...prev,
       transactions: [newTx, ...prev.transactions],
     }));
+    playSfx("coin");
     showNotice(`Logged ${money(state.profile.allowanceAmount)} allowance.`);
   };
 
@@ -206,6 +278,7 @@ export default function Home() {
       ...prev,
       transactions: prev.transactions.filter((item) => item.id !== id),
     }));
+    playSfx("delete");
     showNotice("Transaction removed.");
   };
 
@@ -235,6 +308,7 @@ export default function Home() {
       goals: [newGoal, ...prev.goals],
     }));
     form.reset();
+    playSfx("success");
     showNotice("Savings goal created.");
   };
 
@@ -247,6 +321,7 @@ export default function Home() {
           : goal
       ),
     }));
+    playSfx("coin");
     showNotice(`Added ${money(delta)} toward your goal.`);
   };
 
@@ -255,6 +330,7 @@ export default function Home() {
       ...prev,
       goals: prev.goals.filter((goal) => goal.id !== goalId),
     }));
+    playSfx("delete");
     showNotice("Goal removed.");
   };
 
@@ -264,6 +340,7 @@ export default function Home() {
       wishlist: [item, ...prev.wishlist],
     }));
     setActive("Wishlist");
+    playSfx("success");
     showNotice("Saved product & predictive plan to your wishlist.");
   };
 
@@ -273,6 +350,7 @@ export default function Home() {
       goals: [goal, ...prev.goals],
     }));
     setActive("Goals");
+    playSfx("success");
     showNotice("Savings goal created from your purchase plan.");
   };
 
@@ -292,6 +370,7 @@ export default function Home() {
       goals: [newGoal, ...prev.goals],
     }));
     setActive("Goals");
+    playSfx("success");
     showNotice(`Promoted "${item.title}" to Savings Goals.`);
   };
 
@@ -312,6 +391,7 @@ export default function Home() {
       ...prev,
       wishlist: prev.wishlist.filter((item) => item.id !== id),
     }));
+    playSfx("delete");
     showNotice("Removed from wishlist.");
   };
 
@@ -326,10 +406,13 @@ export default function Home() {
       },
     }));
     setSettingsInstanceKey((prev) => prev + 1);
+    playSfx("success");
     showNotice(`Allowance updated to ${money(amount)} / ${frequency}.`);
   };
 
   const handleResetAll = () => {
+    cafeAudio.stopMusic();
+    playSfx("delete");
     setState(() => DEFAULT_STATE);
     setGeminiKey("");
     setSettingsInstanceKey((prev) => prev + 1);
@@ -431,10 +514,27 @@ export default function Home() {
             </button>
             <button
               type="button"
+              className={state.audio.musicEnabled ? "audio-pill playing" : "audio-pill"}
+              aria-label={state.audio.musicEnabled ? "Pause café music" : "Play café music"}
+              title={`Now brewing: ${getSeasonTrackLabel(seasonTheme.id)}`}
+              onClick={handleToggleMusic}
+            >
+              {state.audio.musicEnabled ? (
+                <PixelEqualizer active />
+              ) : (
+                <PixelIcon name="music-off" size={14} />
+              )}
+              <span>BGM</span>
+            </button>
+            <button
+              type="button"
               className="theme-pill"
               aria-label={state.dark ? "Switch to Morning Roast light mode" : "Switch to Midnight Café dark mode"}
               title={state.dark ? "Morning Roast (Light)" : "Midnight Café (Dark)"}
-              onClick={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
+              onClick={() => {
+                playSfx("toggle");
+                setState((prev) => ({ ...prev, dark: !prev.dark }));
+              }}
             >
               <PixelIcon name={state.dark ? "sun" : "moon"} size={14} />
               <span>{state.dark ? "Light" : "Dark"}</span>
@@ -520,6 +620,7 @@ export default function Home() {
             goals={state.goals}
             geminiKey={geminiKey}
             initialDraft={plannerDraft}
+            onPlaySfx={playSfx}
             onSaveAllowance={handleSaveAllowanceFromPlanner}
             onSaveToWishlist={handleSaveToWishlist}
             onCreateGoal={handleCreateGoalFromPlanner}
@@ -532,11 +633,21 @@ export default function Home() {
             key={settingsInstanceKey}
             state={state}
             geminiKey={geminiKey}
-            onToggleDark={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
-            onSaveProfile={(profile) => setState((prev) => ({ ...prev, profile }))}
+            onToggleDark={() => {
+              playSfx("toggle");
+              setState((prev) => ({ ...prev, dark: !prev.dark }));
+            }}
+            onToggleMusic={handleToggleMusic}
+            onUpdateAudio={handleUpdateAudio}
+            onPlaySfx={playSfx}
+            onSaveProfile={(profile) => {
+              playSfx("success");
+              setState((prev) => ({ ...prev, profile }));
+            }}
             onSaveGeminiKey={setGeminiKey}
             onLoadSample={handleLoadSample}
             onImportState={(nextState: AppState) => {
+              playSfx("sparkle");
               setState(() => nextState);
               setSettingsInstanceKey((prev) => prev + 1);
             }}
@@ -544,6 +655,7 @@ export default function Home() {
             onNotify={showNotice}
             activeSeason={seasonTheme}
             onChangeSeason={(pref: SeasonPreference) => {
+              playSfx("toggle");
               setState((prev) => ({ ...prev, seasonPreference: pref }));
               const nextTheme = resolveSeasonTheme(pref, isClient);
               showNotice(

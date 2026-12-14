@@ -25,6 +25,22 @@ export type SeasonThemeId =
 
 export type SeasonPreference = "auto" | SeasonThemeId;
 
+export type AudioSettings = {
+  musicEnabled: boolean;
+  sfxEnabled: boolean;
+  musicVolume: number;
+  sfxVolume: number;
+};
+
+export type SfxKind =
+  | "tap"
+  | "toggle"
+  | "coin"
+  | "sparkle"
+  | "success"
+  | "delete"
+  | "error";
+
 export type UserProfile = {
   name: string;
   allowanceAmount: number;
@@ -78,6 +94,7 @@ export type AppState = {
   wishlist: WishlistItem[];
   dark: boolean;
   seasonPreference: SeasonPreference;
+  audio: AudioSettings;
 };
 
 export type ParsedProduct = {

@@ -17,6 +17,7 @@ import type {
   Goal,
   ParsedProduct,
   PlanTierName,
+  SfxKind,
   Transaction,
   UserProfile,
   WishlistItem,
@@ -39,6 +40,7 @@ type PurchasePlannerProps = {
   goals: Goal[];
   geminiKey: string;
   initialDraft?: PlannerDraft | null;
+  onPlaySfx: (kind: SfxKind) => void;
   onSaveAllowance: (amount: number, frequency: AllowanceFrequency) => void;
   onSaveToWishlist: (item: WishlistItem) => void;
   onCreateGoal: (goal: Goal) => void;
@@ -53,6 +55,7 @@ export function PurchasePlanner({
   goals,
   geminiKey,
   initialDraft,
+  onPlaySfx,
   onSaveAllowance,
   onSaveToWishlist,
   onCreateGoal,
@@ -131,6 +134,7 @@ export function PurchasePlanner({
 
     setAiLoading(false);
     if (response.ok) {
+      onPlaySfx("sparkle");
       setAiResult(response.data);
       if (response.data.refinedTitle && parsedProduct?.confidence === "low") {
         setProductTitle(response.data.refinedTitle);
@@ -151,10 +155,12 @@ export function PurchasePlanner({
 
     const result = parseProductUrl(urlInput);
     if (!result.ok) {
+      onPlaySfx("error");
       setParseError(result.error);
       return;
     }
 
+    onPlaySfx("sparkle");
     setParsedProduct(result.product);
     setProductTitle(result.product.title);
     const enteredPrice = Number(quickPriceInput);
@@ -439,6 +445,7 @@ export function PurchasePlanner({
                     type="button"
                     className={testAllowanceFreq === freq ? "seg-btn active" : "seg-btn"}
                     onClick={() => {
+                      onPlaySfx("tap");
                       setTestAllowanceFreq(freq);
                       setCadenceTab(freq);
                     }}
@@ -518,7 +525,10 @@ export function PurchasePlanner({
                   role="tab"
                   aria-selected={cadenceTab === cadence}
                   className={cadenceTab === cadence ? "cadence-tab active" : "cadence-tab"}
-                  onClick={() => setCadenceTab(cadence)}
+                  onClick={() => {
+                    onPlaySfx("tap");
+                    setCadenceTab(cadence);
+                  }}
                 >
                   {cadence.charAt(0).toUpperCase() + cadence.slice(1)}
                 </button>
@@ -561,7 +571,10 @@ export function PurchasePlanner({
                   type="button"
                   key={plan.name}
                   className={isSelected ? "plan-option selected" : "plan-option"}
-                  onClick={() => setSelectedPlanName(plan.name)}
+                  onClick={() => {
+                    onPlaySfx("tap");
+                    setSelectedPlanName(plan.name);
+                  }}
                 >
                   <div className="plan-head">
                     <span>{plan.name}</span>

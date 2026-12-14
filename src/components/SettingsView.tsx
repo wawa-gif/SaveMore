@@ -1,11 +1,19 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState } from "react";
-import { PixelIcon, SeasonBadgeIcon } from "@/components/PixelIcons";
+import { PixelEqualizer, PixelIcon, SeasonBadgeIcon } from "@/components/PixelIcons";
+import { getSeasonTrackLabel } from "@/lib/cafeAudio";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import { SEASON_OPTIONS, type SeasonThemeMeta } from "@/lib/seasonTheme";
 import { sanitizeImportedState } from "@/lib/storage";
-import type { AllowanceFrequency, AppState, SeasonPreference, UserProfile } from "@/lib/types";
+import type {
+  AllowanceFrequency,
+  AppState,
+  AudioSettings,
+  SeasonPreference,
+  SfxKind,
+  UserProfile,
+} from "@/lib/types";
 import { money, todayIsoDate } from "@/lib/types";
 
 type SettingsViewProps = {
@@ -13,6 +21,9 @@ type SettingsViewProps = {
   activeSeason: SeasonThemeMeta;
   geminiKey: string;
   onToggleDark: () => void;
+  onToggleMusic: () => void;
+  onUpdateAudio: (patch: Partial<AudioSettings>) => void;
+  onPlaySfx: (kind: SfxKind) => void;
   onChangeSeason: (pref: SeasonPreference) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onSaveGeminiKey: (key: string) => void;
@@ -27,6 +38,9 @@ export function SettingsView({
   activeSeason,
   geminiKey,
   onToggleDark,
+  onToggleMusic,
+  onUpdateAudio,
+  onPlaySfx,
   onChangeSeason,
   onSaveProfile,
   onSaveGeminiKey,
@@ -172,6 +186,84 @@ export function SettingsView({
               <small>Persisted automatically in browser localStorage (no external server).</small>
             </div>
             <strong>Local Browser</strong>
+          </div>
+        </div>
+
+        <div className="form-card panel">
+          <p className="eyebrow">AUDIO &amp; AMBIENCE</p>
+          <h2>Café background music &amp; sound effects</h2>
+
+          <div className="setting-row">
+            <div>
+              <strong>Café Background Music</strong>
+              <small>Now brewing: {getSeasonTrackLabel(activeSeason.id)}</small>
+            </div>
+            <div className="audio-control-group">
+              <button
+                type="button"
+                className={state.audio.musicEnabled ? "audio-pill playing" : "audio-pill"}
+                onClick={onToggleMusic}
+              >
+                {state.audio.musicEnabled ? (
+                  <PixelEqualizer active />
+                ) : (
+                  <PixelIcon name="music-off" size={14} />
+                )}
+                <span>{state.audio.musicEnabled ? "Playing" : "Paused"}</span>
+              </button>
+              <input
+                type="range"
+                className="volume-slider"
+                min="0"
+                max="100"
+                aria-label="Background music volume"
+                value={Math.round(state.audio.musicVolume * 100)}
+                onChange={(event) =>
+                  onUpdateAudio({ musicVolume: Number(event.target.value) / 100 })
+                }
+              />
+              <span className="volume-readout">
+                {Math.round(state.audio.musicVolume * 100)}%
+              </span>
+            </div>
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <strong>UI Sound Effects</strong>
+              <small>Soft chimes for coins, goals, purchase plans, and taps.</small>
+            </div>
+            <div className="audio-control-group">
+              <button
+                type="button"
+                className={state.audio.sfxEnabled ? "audio-pill playing" : "audio-pill"}
+                onClick={() => onUpdateAudio({ sfxEnabled: !state.audio.sfxEnabled })}
+              >
+                <PixelIcon name="volume" size={14} />
+                <span>{state.audio.sfxEnabled ? "On" : "Off"}</span>
+              </button>
+              <input
+                type="range"
+                className="volume-slider"
+                min="0"
+                max="100"
+                aria-label="Sound effects volume"
+                value={Math.round(state.audio.sfxVolume * 100)}
+                onChange={(event) =>
+                  onUpdateAudio({ sfxVolume: Number(event.target.value) / 100 })
+                }
+              />
+              <span className="volume-readout">
+                {Math.round(state.audio.sfxVolume * 100)}%
+              </span>
+              <button
+                type="button"
+                className="small-action"
+                onClick={() => onPlaySfx("sparkle")}
+              >
+                Test chime
+              </button>
+            </div>
           </div>
         </div>
 

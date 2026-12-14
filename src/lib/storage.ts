@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type {
   AllowanceFrequency,
   AppState,
+  AudioSettings,
   Goal,
   GoalColor,
   GoalPriority,
@@ -16,6 +17,13 @@ import type {
 
 export const STORAGE_KEY = "savemore_state_v1";
 export const GEMINI_KEY_STORAGE = "savemore_gemini_key";
+
+export const DEFAULT_AUDIO: AudioSettings = {
+  musicEnabled: false,
+  sfxEnabled: true,
+  musicVolume: 0.35,
+  sfxVolume: 0.55,
+};
 
 export const DEFAULT_STATE: AppState = {
   profile: {
@@ -31,6 +39,7 @@ export const DEFAULT_STATE: AppState = {
   wishlist: [],
   dark: true,
   seasonPreference: "auto",
+  audio: DEFAULT_AUDIO,
 };
 
 function offsetIsoDate(daysOffset: number): string {
@@ -142,6 +151,7 @@ export function createSampleState(): AppState {
     ],
     dark: true,
     seasonPreference: "auto",
+    audio: DEFAULT_AUDIO,
   };
 }
 
@@ -266,6 +276,28 @@ export function sanitizeImportedState(input: unknown): AppState | null {
     : [];
 
   const seasonPref = toSafeString(input.seasonPreference, "auto") as SeasonPreference;
+  const rawAudio = isRecord(input.audio) ? input.audio : null;
+  const clampVolume = (val: unknown, fallback: number): number => {
+    const num = typeof val === "number" ? val : Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(1, Math.max(0, num));
+  };
+  const audio: AudioSettings = {
+    musicEnabled:
+      rawAudio && typeof rawAudio.musicEnabled === "boolean"
+        ? rawAudio.musicEnabled
+        : DEFAULT_AUDIO.musicEnabled,
+    sfxEnabled:
+      rawAudio && typeof rawAudio.sfxEnabled === "boolean"
+        ? rawAudio.sfxEnabled
+        : DEFAULT_AUDIO.sfxEnabled,
+    musicVolume: rawAudio
+      ? clampVolume(rawAudio.musicVolume, DEFAULT_AUDIO.musicVolume)
+      : DEFAULT_AUDIO.musicVolume,
+    sfxVolume: rawAudio
+      ? clampVolume(rawAudio.sfxVolume, DEFAULT_AUDIO.sfxVolume)
+      : DEFAULT_AUDIO.sfxVolume,
+  };
 
   return {
     profile,
@@ -274,6 +306,7 @@ export function sanitizeImportedState(input: unknown): AppState | null {
     wishlist,
     dark: typeof input.dark === "boolean" ? input.dark : true,
     seasonPreference: VALID_SEASONS.has(seasonPref) ? seasonPref : "auto",
+    audio,
   };
 }
 

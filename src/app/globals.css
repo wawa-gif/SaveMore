@@ -607,7 +607,8 @@ button {
 }
 
 .icon-button,
-.theme-pill {
+.theme-pill,
+.audio-pill {
   border: 2px solid var(--border);
   background: var(--card);
   color: var(--ink);
@@ -623,23 +624,113 @@ button {
   width: 36px;
 }
 
-.theme-pill {
+.theme-pill,
+.audio-pill {
   padding: 0 11px;
   gap: 7px;
   font: 700 12px var(--mono);
 }
 
+.audio-pill.playing {
+  background: var(--mint);
+  color: var(--accent);
+}
+
 .icon-button:hover,
-.theme-pill:hover {
+.theme-pill:hover,
+.audio-pill:hover {
   background: var(--card-warm);
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .icon-button:active,
-.theme-pill:active {
+.theme-pill:active,
+.audio-pill:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 var(--shadow);
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  width: 12px;
+}
+
+.eq-bars i {
+  display: block;
+  width: 3px;
+  height: 4px;
+  background: currentColor;
+}
+
+.eq-bars.active .eq-1 {
+  animation: eq-bounce 0.7s steps(3) infinite;
+}
+
+.eq-bars.active .eq-2 {
+  animation: eq-bounce 0.7s steps(3) 0.2s infinite;
+}
+
+.eq-bars.active .eq-3 {
+  animation: eq-bounce 0.7s steps(3) 0.4s infinite;
+}
+
+@keyframes eq-bounce {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+
+.audio-control-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 150px;
+  height: 12px;
+  background: var(--paper);
+  border: 2px solid var(--border);
+  outline: none;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 18px;
+  background: var(--caramel);
+  border: 2px solid var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  background: var(--caramel);
+  border: 2px solid var(--border);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.volume-readout {
+  font: 700 11px var(--mono);
+  color: var(--muted);
+  min-width: 38px;
 }
 
 .mobile-settings-btn {
@@ -2804,7 +2895,8 @@ h2 span {
     padding: 22px 18px;
   }
 
-  .theme-pill span {
+  .theme-pill span,
+  .audio-pill > span:last-child {
     display: none;
   }
 
@@ -2839,7 +2931,8 @@ h2 span {
   .goal-row,
   .plan-option.selected,
   .toast,
-  .auth-card {
+  .auth-card,
+  .eq-bars.active i {
     animation: none !important;
     transition: none !important;
   }

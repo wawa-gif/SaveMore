@@ -5,18 +5,23 @@ import {
   CafeAmbientMotes,
   CafeAwningBar,
   PixelCoffeeMug,
+  PixelEqualizer,
   PixelIcon,
   SeasonBadgeIcon,
 } from "@/components/PixelIcons";
+import { getSeasonTrackLabel } from "@/lib/cafeAudio";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import type { SeasonThemeMeta } from "@/lib/seasonTheme";
-import type { AllowanceFrequency, UserProfile } from "@/lib/types";
+import type { AllowanceFrequency, SfxKind, UserProfile } from "@/lib/types";
 import { money } from "@/lib/types";
 
 type OnboardingSetupProps = {
   dark: boolean;
   seasonTheme: SeasonThemeMeta;
+  musicEnabled: boolean;
   onToggleDark: () => void;
+  onToggleMusic: () => void;
+  onPlaySfx: (kind: SfxKind) => void;
   onComplete: (profile: UserProfile) => void;
   onLoadSample: () => void;
   onSkip: () => void;
@@ -25,7 +30,10 @@ type OnboardingSetupProps = {
 export function OnboardingSetup({
   dark,
   seasonTheme,
+  musicEnabled,
   onToggleDark,
+  onToggleMusic,
+  onPlaySfx,
   onComplete,
   onLoadSample,
   onSkip,
@@ -69,15 +77,31 @@ export function OnboardingSetup({
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              className="theme-pill"
-              onClick={onToggleDark}
-              aria-label={dark ? "Switch to Morning Roast light mode" : "Switch to Midnight Café dark mode"}
-            >
-              <PixelIcon name={dark ? "sun" : "moon"} size={14} />
-              <span>{dark ? "Light" : "Dark"}</span>
-            </button>
+            <div className="top-actions">
+              <button
+                type="button"
+                className={musicEnabled ? "audio-pill playing" : "audio-pill"}
+                onClick={onToggleMusic}
+                aria-label={musicEnabled ? "Pause café music" : "Play café music"}
+                title={`Now brewing: ${getSeasonTrackLabel(seasonTheme.id)}`}
+              >
+                {musicEnabled ? (
+                  <PixelEqualizer active />
+                ) : (
+                  <PixelIcon name="music-off" size={14} />
+                )}
+                <span>BGM</span>
+              </button>
+              <button
+                type="button"
+                className="theme-pill"
+                onClick={onToggleDark}
+                aria-label={dark ? "Switch to Morning Roast light mode" : "Switch to Midnight Café dark mode"}
+              >
+                <PixelIcon name={dark ? "sun" : "moon"} size={14} />
+                <span>{dark ? "Light" : "Dark"}</span>
+              </button>
+            </div>
           </div>
           <p className="eyebrow">PULL UP A CHAIR · {seasonTheme.badge}</p>
           <h1>Set up your allowance</h1>
@@ -119,7 +143,10 @@ export function OnboardingSetup({
                     key={option}
                     type="button"
                     className={frequency === option ? "seg-btn active" : "seg-btn"}
-                    onClick={() => setFrequency(option)}
+                    onClick={() => {
+                      onPlaySfx("tap");
+                      setFrequency(option);
+                    }}
                   >
                     {option.charAt(0).toUpperCase() + option.slice(1)}
                   </button>

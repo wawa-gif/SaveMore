@@ -18,7 +18,10 @@ export type PixelIconName =
   | "check"
   | "alert"
   | "arrow-in"
-  | "arrow-out";
+  | "arrow-out"
+  | "music"
+  | "music-off"
+  | "volume";
 
 export function PixelCoffeeMug({
   size = 28,
@@ -379,5 +382,53 @@ export function PixelIcon({
           <rect x="3" y="11" width="2" height="2" fill="currentColor" />
         </svg>
       );
+
+    case "music":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={cls} aria-hidden="true">
+          <rect x="6" y="2" width="8" height="2" fill="currentColor" />
+          <rect x="6" y="4" width="2" height="7" fill="currentColor" />
+          <rect x="12" y="4" width="2" height="6" fill="currentColor" />
+          <rect x="3" y="10" width="5" height="3" fill="currentColor" />
+          <rect x="9" y="9" width="5" height="3" fill="currentColor" />
+        </svg>
+      );
+
+    case "music-off":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={cls} aria-hidden="true">
+          <rect x="6" y="2" width="7" height="2" fill="currentColor" fillOpacity="0.45" />
+          <rect x="6" y="4" width="2" height="6" fill="currentColor" fillOpacity="0.45" />
+          <rect x="11" y="4" width="2" height="5" fill="currentColor" fillOpacity="0.45" />
+          <rect x="3" y="10" width="4" height="3" fill="currentColor" fillOpacity="0.45" />
+          <rect x="2" y="2" width="2" height="2" fill="currentColor" />
+          <rect x="4" y="4" width="2" height="2" fill="currentColor" />
+          <rect x="6" y="6" width="2" height="2" fill="currentColor" />
+          <rect x="8" y="8" width="2" height="2" fill="currentColor" />
+          <rect x="10" y="10" width="2" height="2" fill="currentColor" />
+          <rect x="12" y="12" width="2" height="2" fill="currentColor" />
+        </svg>
+      );
+
+    case "volume":
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={cls} aria-hidden="true">
+          <rect x="2" y="6" width="3" height="4" fill="currentColor" />
+          <rect x="5" y="4" width="2" height="8" fill="currentColor" />
+          <rect x="7" y="2" width="2" height="12" fill="currentColor" />
+          <rect x="11" y="5" width="1" height="6" fill="currentColor" />
+          <rect x="13" y="3" width="1" height="10" fill="currentColor" />
+        </svg>
+      );
   }
+}
+
+export function PixelEqualizer({ active }: { active: boolean }) {
+  return (
+    <span className={active ? "eq-bars active" : "eq-bars"} aria-hidden="true">
+      <i className="eq-1" />
+      <i className="eq-2" />
+      <i className="eq-3" />
+    </span>
+  );
 }
