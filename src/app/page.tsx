@@ -4,6 +4,7 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { InsightsView } from "@/components/InsightsView";
 import { OnboardingSetup } from "@/components/OnboardingSetup";
 import {
+  CafeAmbientMotes,
   CafeAwningBar,
   PixelCoffeeMug,
   PixelIcon,
@@ -59,6 +60,10 @@ export default function Home() {
   const [settingsInstanceKey, setSettingsInstanceKey] = useState(0);
 
   useEffect(() => {
+    document.documentElement.classList.toggle("dark-mode", state.dark);
+  }, [state.dark]);
+
+  useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => {
       setNotice("");
@@ -108,6 +113,7 @@ export default function Home() {
     return (
       <OnboardingSetup
         dark={state.dark}
+        onToggleDark={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
         onComplete={handleCompleteOnboarding}
         onLoadSample={handleLoadSample}
         onSkip={handleSkipOnboarding}
@@ -327,6 +333,7 @@ export default function Home() {
 
   return (
     <main className={state.dark ? "app-shell dark-mode" : "app-shell"}>
+      <CafeAmbientMotes />
       <aside className="sidebar">
         <CafeAwningBar />
         <div className="sidebar-inner">
@@ -405,12 +412,13 @@ export default function Home() {
             </button>
             <button
               type="button"
-              className="icon-button"
+              className="theme-pill"
               aria-label={state.dark ? "Switch to Morning Roast light mode" : "Switch to Midnight Café dark mode"}
               title={state.dark ? "Morning Roast (Light)" : "Midnight Café (Dark)"}
               onClick={() => setState((prev) => ({ ...prev, dark: !prev.dark }))}
             >
-              <PixelIcon name={state.dark ? "sun" : "moon"} size={16} />
+              <PixelIcon name={state.dark ? "sun" : "moon"} size={14} />
+              <span>{state.dark ? "Light" : "Dark"}</span>
             </button>
           </div>
         </header>
@@ -420,6 +428,8 @@ export default function Home() {
             {notice}
           </div>
         )}
+
+        <div key={active} className="view-stage">
 
         {active === "Dashboard" && (
           <DashboardView
@@ -515,6 +525,7 @@ export default function Home() {
             onNotify={showNotice}
           />
         )}
+        </div>
       </section>
     </main>
   );
@@ -600,7 +611,7 @@ function DashboardView({
         <div className="balance-card panel">
           <div className="card-top">
             <span className="eyebrow">AVAILABLE BALANCE</span>
-            <span className="live-dot">● Local</span>
+            <span className="live-dot pixel-blink">● Local</span>
           </div>
           <div className="big-number">
             {money(balance)}
@@ -628,7 +639,7 @@ function DashboardView({
         <div className="save-card panel">
           <div className="card-top">
             <span className="eyebrow">SAFE TO SAVE</span>
-            <span className="spark">
+            <span className="spark pixel-twinkle">
               <PixelIcon name="sparkle" size={14} />
             </span>
           </div>

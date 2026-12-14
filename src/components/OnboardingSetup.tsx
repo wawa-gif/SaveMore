@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { CafeAwningBar, PixelCoffeeMug } from "@/components/PixelIcons";
+import { CafeAmbientMotes, CafeAwningBar, PixelCoffeeMug, PixelIcon } from "@/components/PixelIcons";
 import { normalizeAllowance } from "@/lib/predictiveEngine";
 import type { AllowanceFrequency, UserProfile } from "@/lib/types";
 import { money } from "@/lib/types";
 
 type OnboardingSetupProps = {
   dark: boolean;
+  onToggleDark: () => void;
   onComplete: (profile: UserProfile) => void;
   onLoadSample: () => void;
   onSkip: () => void;
@@ -15,6 +16,7 @@ type OnboardingSetupProps = {
 
 export function OnboardingSetup({
   dark,
+  onToggleDark,
   onComplete,
   onLoadSample,
   onSkip,
@@ -42,17 +44,29 @@ export function OnboardingSetup({
 
   return (
     <main className={dark ? "auth-shell dark-mode" : "auth-shell"}>
+      <CafeAmbientMotes />
       <div className="auth-card onboarding-card panel">
         <CafeAwningBar />
         <div className="onboarding-body">
-          <div className="brand">
-            <PixelCoffeeMug steaming size={32} />
-            <div>
-              <span className="brand-text">
-                save<span>more</span>
-              </span>
-              <span className="brand-sub">COZY LOCAL CAFÉ</span>
+          <div className="onboarding-head-row">
+            <div className="brand">
+              <PixelCoffeeMug steaming size={32} />
+              <div>
+                <span className="brand-text">
+                  save<span>more</span>
+                </span>
+                <span className="brand-sub">COZY LOCAL CAFÉ</span>
+              </div>
             </div>
+            <button
+              type="button"
+              className="theme-pill"
+              onClick={onToggleDark}
+              aria-label={dark ? "Switch to Morning Roast light mode" : "Switch to Midnight Café dark mode"}
+            >
+              <PixelIcon name={dark ? "sun" : "moon"} size={14} />
+              <span>{dark ? "Light" : "Dark"}</span>
+            </button>
           </div>
           <p className="eyebrow">PULL UP A CHAIR · LOCAL BROWSER CAFÉ</p>
           <h1>Set up your allowance</h1>

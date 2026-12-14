@@ -28,7 +28,7 @@ export const DEFAULT_STATE: AppState = {
   transactions: [],
   goals: [],
   wishlist: [],
-  dark: false,
+  dark: true,
 };
 
 function offsetIsoDate(daysOffset: number): string {
@@ -138,7 +138,7 @@ export function createSampleState(): AppState {
         createdAt: offsetIsoDate(-3),
       },
     ],
-    dark: false,
+    dark: true,
   };
 }
 
@@ -255,7 +255,7 @@ export function sanitizeImportedState(input: unknown): AppState | null {
     transactions,
     goals,
     wishlist,
-    dark: Boolean(input.dark),
+    dark: typeof input.dark === "boolean" ? input.dark : true,
   };
 }
 

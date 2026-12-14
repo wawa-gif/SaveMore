@@ -82,6 +82,19 @@ export function CafeAwningBar({ className = "" }: { className?: string }) {
   return <div className={className ? `cafe-awning ${className}` : "cafe-awning"} aria-hidden="true" />;
 }
 
+export function CafeAmbientMotes() {
+  return (
+    <div className="cafe-motes" aria-hidden="true">
+      <span className="mote-1" />
+      <span className="mote-2" />
+      <span className="mote-3" />
+      <span className="mote-4" />
+      <span className="mote-5" />
+      <span className="mote-6" />
+    </div>
+  );
+}
+
 export function PixelIcon({
   name,
   size = 16,
