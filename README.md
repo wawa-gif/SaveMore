@@ -28,7 +28,7 @@ This repository is configured for a static export (`output: "export"`). GitHub A
 
 The site will be available at:
 
-https://wawa-gif.github.io/SaveMore/
+https://wawa-gif.github.io/SomeDay/
 
 To test the production export locally:
 
